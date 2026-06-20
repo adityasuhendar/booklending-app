@@ -1,0 +1,833 @@
+﻿@model IEnumerable<BookLendingApp.Models.BorrowTransaction>
+@{
+    ViewData["Title"] = "My Loans";
+}
+
+<!-- Add custom CSS for countdown styling -->
+<style>
+    .countdown-timer {
+        font-family: 'Courier New', monospace;
+        font-weight: bold;
+        font-size: 1.1em;
+    }
+
+    .countdown-warning {
+        animation: pulse 1s infinite;
+        color: #dc3545 !important;
+    }
+
+    .countdown-safe {
+        color: #28a745 !important;
+    }
+
+    .countdown-expired {
+        color: #6c757d !important;
+    }
+
+    @@keyframes pulse {
+        0% {
+            opacity: 1;
+        }
+        50% {
+            opacity: 0.5;
+        }
+        100% {
+            opacity: 1;
+        }
+    }
+
+    .auto-cancel-info {
+        background: linear-gradient(45deg, #fff3cd, #ffeaa7);
+        border-left: 4px solid #ffc107;
+        padding: 15px;
+        border-radius: 5px;
+        margin-bottom: 20px;
+    }
+
+    .time-remaining {
+        font-size: 1.2em;
+        font-weight: bold;
+    }
+
+    .time-unit {
+        font-size: 0.9em;
+        color: #6c757d;
+    }
+
+    /* 🔧 NEW: Notes styling */
+    .notes-section {
+        border-top: 1px solid #dee2e6;
+        padding-top: 10px;
+        margin-top: 10px;
+    }
+
+    .notes-content {
+        background: #f8f9fa;
+        border-radius: 5px;
+        padding: 8px;
+        font-size: 0.85em;
+        line-height: 1.4;
+        white-space: pre-line;
+        max-height: 150px;
+        overflow-y: auto;
+    }
+
+    .user-note {
+        background: #e3f2fd;
+        border-left: 3px solid #2196f3;
+        padding: 5px 8px;
+        margin-bottom: 5px;
+        border-radius: 3px;
+    }
+
+    .admin-note {
+        background: #e8f5e8;
+        border-left: 3px solid #4caf50;
+        padding: 5px 8px;
+        margin-bottom: 5px;
+        border-radius: 3px;
+    }
+
+    .rejection-note {
+        background: #ffebee;
+        border-left: 3px solid #f44336;
+        padding: 5px 8px;
+        margin-bottom: 5px;
+        border-radius: 3px;
+    }
+
+    .system-note {
+        background: #fff3e0;
+        border-left: 3px solid #ff9800;
+        padding: 5px 8px;
+        margin-bottom: 5px;
+        border-radius: 3px;
+    }
+
+    .notes-toggle {
+        cursor: pointer;
+        color: #007bff;
+        text-decoration: none;
+        font-size: 0.8em;
+    }
+
+    .notes-toggle:hover {
+        text-decoration: underline;
+    }
+</style>
+
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="bi bi-journal-bookmark me-2"></i>My Loans</h2>
+            <p class="text-muted">Manage your current and past book borrowings</p>
+
+            <!-- Auto-Cancel Information Banner -->
+            <div class="auto-cancel-info">
+                <h6><i class="bi bi-info-circle me-2"></i>Auto-Cancel Information</h6>
+                <p class="mb-2">
+                    📅 Pending requests will be automatically cancelled after <strong>24 hours</strong> if not approved by admin.
+                </p>
+                <small class="text-muted">
+                    Current server time: <span id="server-time" class="fw-bold"></span> WIB (Indonesia)
+                </small>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Pending Requests with 24-hour Countdown -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h4 class="text-warning">
+                <i class="bi bi-clock me-2"></i>Pending Requests
+                <small class="text-muted">(Auto-cancel after 24 hours)</small>
+            </h4>
+            @{
+                var pendingList = Model.Where(bt => bt.Status == "Pending").ToList();
+            }
+            @if (pendingList.Any())
+            {
+                <div class="row">
+                    @foreach (var transaction in pendingList)
+{
+    // ✅ CORRECT: Database stores UTC, use it directly
+ var borrowDateWIB = transaction.BorrowDate; // Already WIB from database
+    var currentWIB = DateTime.UtcNow.AddHours(7); // Current WIB time
+    var hoursAgo = (currentWIB - borrowDateWIB).TotalHours; // WIB to WIB calculation
+    var hoursRemaining = Math.Max(0, 24 - hoursAgo); // 24 hour limit
+    var isExpired = hoursAgo >= 24; // Expired after 24 hours
+
+    <div class="col-md-6 col-lg-4 mb-3">
+        <div class="card h-100 border-warning" data-transaction-id="@transaction.TransactionId">
+            <div class="card-header bg-warning text-dark">
+                <h6 class="mb-0">
+                    <i class="bi bi-clock me-1"></i>Awaiting Approval
+                </h6>
+
+                @if (isExpired)
+                {
+                    <div class="alert alert-danger mb-0 mt-2 p-2">
+                        <i class="bi bi-clock-history me-1"></i><strong>⚠️ EXPIRED</strong>
+                        <br><small>Over 24 hours - should be auto-cancelled</small>
+                    </div>
+                }
+                else
+                {
+                    <div class="countdown-container mt-2">
+<div class="countdown-timer countdown-safe"
+                             data-borrow-date-utc="@borrowDateWIB.AddHours(-7).ToString("yyyy-MM-ddTHH:mm:ss.fffZ")"
+                             data-transaction-id="@transaction.TransactionId">
+                            <i class="bi bi-stopwatch me-1"></i>
+                            <div class="time-remaining">
+                                <span class="hours-display">@((int)hoursRemaining)</span>h 
+                                <span class="minutes-display">@((int)((hoursRemaining % 1) * 60))</span>m
+                                <span class="seconds-display">@((int)(((hoursRemaining % 1) * 60 % 1) * 60))</span>s
+                            </div>
+                        </div>
+                        <small class="text-muted d-block">remaining until auto-cancel</small>
+                    </div>
+                }
+            </div>
+            <div class="card-body">
+                <h6 class="card-title">@(transaction.Book?.Title ?? "Unknown Book")</h6>
+                <p class="card-text text-muted">by @(transaction.Book?.Author ?? "Unknown Author")</p>
+                <p class="card-text">
+                    <small class="text-muted">
+                        <!-- ✅ CORRECT: Display WIB time -->
+                        <strong>Requested:</strong> @borrowDateWIB.ToString("dd MMM yyyy HH:mm") WIB
+                                        </small>
+                                    </p>
+
+                                    @if (!isExpired)
+                                    {
+                                        <div class="progress mb-2" style="height: 8px;">
+                                            <div class="progress-bar countdown-progress bg-success"
+                                                 data-transaction-id="@transaction.TransactionId"
+                                                 role="progressbar"
+                                                 style="width: @((hoursRemaining / 24.0 * 100).ToString("F1"))%">
+                                            </div>
+                                        </div>
+
+                                        <div class="small text-muted mt-2">
+                                            <div class="d-flex justify-content-between">
+                                                <span><i class="bi bi-clock-history me-1"></i>Created: @hoursAgo.ToString("F1")h ago</span>
+                                                <span><i class="bi bi-hourglass-split me-1"></i>Expires in: @hoursRemaining.ToString("F1")h</span>
+                                            </div>
+                                        </div>
+                                    }
+
+                                    <!-- 🔧 NEW: Display Notes for Pending Requests -->
+                                    @if (!string.IsNullOrEmpty(transaction.Notes))
+                                    {
+                                        <div class="notes-section">
+                                            <h6 class="text-muted mb-2" style="font-size: 0.9em;">
+                                                <i class="bi bi-chat-text me-1"></i>Notes
+                                            </h6>
+                                            <div class="notes-content">
+                                                @Html.Raw(FormatNotesForDisplay(transaction.Notes))
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                                <div class="card-footer">
+                                    @if (transaction.Book != null)
+                                    {
+                                        <a asp-controller="Books" asp-action="Details" asp-route-id="@transaction.Book.BookId"
+                                           class="btn btn-outline-primary btn-sm">
+                                            <i class="bi bi-info-circle me-1"></i> View Book
+                                        </a>
+                                    }
+
+                                    @if (!isExpired)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-outline-danger btn-sm ms-2"
+                                                onclick="cancelTransaction(@transaction.TransactionId)">
+                                            <i class="bi bi-x-circle me-1"></i> Cancel Request
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button"
+                                                class="btn btn-secondary btn-sm ms-2"
+                                                onclick="window.location.reload()">
+                                            <i class="bi bi-arrow-clockwise me-1"></i> Refresh Status
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-secondary">
+                    <i class="bi bi-info-circle me-2"></i>No pending requests.
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Currently Borrowed Books -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h4 class="text-success">Currently Borrowed</h4>
+            @{
+                var borrowedList = Model.Where(bt => bt.Status == "Borrowed" || bt.Status == "Approved").ToList();
+            }
+            @if (borrowedList.Any())
+            {
+                <div class="row">
+                    @foreach (var transaction in borrowedList)
+                    {
+                        var borrowDateWIB = transaction.BorrowDate;
+                        var dueDateWIB = transaction.DueDate;
+                        var currentWIB = DateTime.UtcNow.AddHours(7);
+                        bool overdueStatus = dueDateWIB < currentWIB;
+                        int overdueAmount = overdueStatus ? (int)(currentWIB - dueDateWIB).TotalDays : 0;
+
+                        <div class="col-md-6 col-lg-4 mb-3">
+                            <div class="card h-100 @(overdueStatus ? "border-danger" : "border-success")">
+                                <div class="card-header @(overdueStatus ? "bg-danger text-white" : "bg-success text-white")">
+                                    <h6 class="mb-0">
+                                        <i class="bi bi-@(overdueStatus ? "exclamation-triangle" : "check-circle") me-1"></i>
+                                        @(overdueStatus ? "Overdue" : "Currently Borrowed")
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <h6 class="card-title">@(transaction.Book?.Title ?? "Unknown Book")</h6>
+                                    <p class="card-text text-muted">by @(transaction.Book?.Author ?? "Unknown Author")</p>
+                                    <p class="card-text">
+                                        <small class="text-muted">
+                                            <strong>Borrowed:</strong> @borrowDateWIB.ToString("dd MMM yyyy") WIB<br>
+                                            <strong>Due:</strong> @dueDateWIB.ToString("dd MMM yyyy") WIB
+                                        </small>
+                                    </p>
+                                    
+                                    @if (overdueStatus)
+                                    {
+                                        <div class="alert alert-danger p-2 mb-2">
+                                            <i class="bi bi-exclamation-triangle me-1"></i>
+                                            <strong>@overdueAmount days overdue!</strong>
+                                            <br><small>Please return as soon as possible</small>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        var daysRemaining = (int)(dueDateWIB - currentWIB).TotalDays;
+                                        <div class="alert alert-@(daysRemaining <= 3 ? "warning" : "info") p-2 mb-2">
+                                            <i class="bi bi-calendar-check me-1"></i>
+                                            <strong>@daysRemaining days remaining</strong>
+                                            @if (daysRemaining <= 3)
+                                            {
+                                                <br><small>Due soon!</small>
+                                            }
+                                        </div>
+                                    }
+
+                                    <!-- 🔧 NEW: Display Notes for Borrowed Books -->
+                                    @if (!string.IsNullOrEmpty(transaction.Notes))
+                                    {
+                                        <div class="notes-section">
+                                            <h6 class="text-muted mb-2" style="font-size: 0.9em;">
+                                                <i class="bi bi-chat-text me-1"></i>Notes & Messages
+                                            </h6>
+                                            <div class="notes-content">
+                                                @Html.Raw(FormatNotesForDisplay(transaction.Notes))
+                                            </div>
+                                        </div>
+                                    }
+
+                                    <div class="mt-2">
+                                        <small class="text-muted">
+                                            <strong>Transaction ID:</strong> #@transaction.TransactionId
+                                        </small>
+                                    </div>
+                                </div>
+                                <div class="card-footer">
+                                    @if (transaction.Book != null)
+                                    {
+                                        <a asp-controller="Books" asp-action="Details" asp-route-id="@transaction.Book.BookId"
+                                           class="btn btn-outline-primary btn-sm me-2">
+                                            <i class="bi bi-info-circle me-1"></i> Details
+                                        </a>
+                                        <button type="button" class="btn btn-outline-success btn-sm"
+                                                onclick="returnBook(@transaction.TransactionId)">
+                                            <i class="bi bi-arrow-return-left me-1"></i> Return Book
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle me-2"></i>You don't have any currently borrowed books.
+                    <a asp-controller="Books" asp-action="Index" class="alert-link">Browse our catalog</a> to find books to borrow.
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Rejected/Cancelled Requests -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h4 class="text-danger">Rejected & Cancelled Requests</h4>
+            @{
+                var rejectedList = Model.Where(bt => bt.Status == "Cancelled" || bt.Status == "Rejected").ToList();
+            }
+            @if (rejectedList.Any())
+            {
+                <div class="row">
+                    @foreach (var transaction in rejectedList)
+                    {
+                        var borrowDateWIB = transaction.BorrowDate;
+                        var returnDateWIB = transaction.ReturnDate;
+
+                        <div class="col-md-6 col-lg-4 mb-3">
+                            <div class="card h-100 border-danger">
+                                <div class="card-header bg-danger text-white">
+                                    <h6 class="mb-0">
+                                        <i class="bi bi-@(transaction.Status == "Rejected" ? "x-circle-fill" : "x-circle") me-1"></i>
+                                        @(transaction.Status == "Rejected" ? "Request Rejected" : "Request Cancelled")
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <h6 class="card-title">@(transaction.Book?.Title ?? "Unknown Book")</h6>
+                                    <p class="card-text text-muted">by @(transaction.Book?.Author ?? "Unknown Author")</p>
+                                    <div class="card-text">
+                                        <small class="text-muted">
+                                            <strong>Requested:</strong> @borrowDateWIB.ToString("dd MMM yyyy HH:mm") WIB<br>
+                                            <strong>@(transaction.Status == "Rejected" ? "Rejected" : "Cancelled"):</strong> @(returnDateWIB?.ToString("dd MMM yyyy HH:mm") ?? "Unknown") WIB
+                                        </small>
+                                    </div>
+
+                                    <!-- 🔧 NEW: Display Notes for Rejected/Cancelled Requests -->
+                                    @if (!string.IsNullOrEmpty(transaction.Notes))
+                                    {
+                                        <div class="notes-section">
+                                            <h6 class="text-danger mb-2" style="font-size: 0.9em;">
+                                                <i class="bi bi-exclamation-triangle me-1"></i>Reason & Notes
+                                            </h6>
+                                            <div class="notes-content">
+                                                @Html.Raw(FormatNotesForDisplay(transaction.Notes))
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                                <div class="card-footer">
+                                    @if (transaction.Book != null)
+                                    {
+                                        <a asp-controller="Books" asp-action="Details" asp-route-id="@transaction.Book.BookId"
+                                           class="btn btn-outline-primary btn-sm me-2">
+                                            <i class="bi bi-info-circle me-1"></i> View Book
+                                        </a>
+                                        <a asp-controller="Borrow" asp-action="BorrowBook" asp-route-id="@transaction.Book.BookId"
+                                           class="btn btn-primary btn-sm">
+                                            <i class="bi bi-arrow-repeat me-1"></i> Request Again
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-secondary">
+                    <i class="bi bi-info-circle me-2"></i>No rejected or cancelled requests.
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Borrowing History -->
+    <div class="row">
+        <div class="col-12">
+            <h4 class="text-secondary">Borrowing History</h4>
+            @{
+                var historyList = Model.Where(bt => bt.Status == "Returned").OrderByDescending(bt => bt.ReturnDate).ToList();
+            }
+            @if (historyList.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Book</th>
+                                <th>Author</th>
+                                <th>Borrowed</th>
+                                <th>Returned</th>
+                                <th>Duration</th>
+                                <th>Notes</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var transaction in historyList)
+                            {
+                                var borrowDateWIB = transaction.BorrowDate;
+                                var returnDateWIB = transaction.ReturnDate;
+
+                                <tr>
+                                    <td>@(transaction.Book?.Title ?? "Unknown Book")</td>
+                                    <td>@(transaction.Book?.Author ?? "Unknown Author")</td>
+                                    <td>@borrowDateWIB.ToString("dd MMM yyyy")</td>
+                                    <td>@(returnDateWIB?.ToString("dd MMM yyyy") ?? "-")</td>
+                                    <td>
+                                        @if (transaction.ReturnDate.HasValue)
+                                        {
+                                            var dayCount = (transaction.ReturnDate.Value - transaction.BorrowDate).Days;
+                                            <span>@dayCount days</span>
+                                        }
+                                        else
+                                        {
+                                            <span>-</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(transaction.Notes))
+                                        {
+                                            <button type="button" class="btn btn-sm btn-outline-info notes-toggle"
+                                                    data-bs-toggle="modal" data-bs-target="#notesModal@(transaction.TransactionId)">
+                                                <i class="bi bi-eye me-1"></i> View Notes
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (transaction.Book != null)
+                                        {
+                                            <a asp-controller="Books" asp-action="Details" asp-route-id="@transaction.Book.BookId"
+                                               class="btn btn-outline-primary btn-sm">
+                                                <i class="bi bi-info-circle me-1"></i> View Book
+                                            </a>
+                                        }
+                                    </td>
+                                </tr>
+
+                                <!-- 🔧 NEW: Notes Modal for History -->
+                                @if (!string.IsNullOrEmpty(transaction.Notes))
+                                {
+                                    <div class="modal fade" id="notesModal@(transaction.TransactionId)" tabindex="-1">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title">
+                                                        <i class="bi bi-chat-text me-2"></i>Notes for "@(transaction.Book?.Title)"
+                                                    </h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <div class="notes-content">
+                                                        @Html.Raw(FormatNotesForDisplay(transaction.Notes))
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-secondary">
+                    <i class="bi bi-clock-history me-2"></i>No borrowing history yet.
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- CSRF Token for AJAX requests -->
+<form style="display: none;">
+    @Html.AntiForgeryToken()
+</form>
+
+@{
+    // 🔧 NEW: Helper function to format notes for display
+    string FormatNotesForDisplay(string notes)
+    {
+        if (string.IsNullOrEmpty(notes))
+            return "";
+
+        var lines = notes.Split('\n');
+        var formattedHtml = "";
+        var currentUserNote = "";
+
+        foreach (var line in lines)
+        {
+            var trimmedLine = line.Trim();
+            
+            if (trimmedLine.StartsWith("[APPROVED"))
+            {
+                // Add any pending user note first
+                if (!string.IsNullOrEmpty(currentUserNote))
+                {
+                    formattedHtml += $"<div class='user-note'><i class='bi bi-person me-1'></i><strong>Your Note:</strong><br>{currentUserNote}</div>";
+                    currentUserNote = "";
+                }
+                formattedHtml += $"<div class='admin-note'><i class='bi bi-check-circle me-1'></i><strong>Admin Decision:</strong><br>{trimmedLine}</div>";
+            }
+            else if (trimmedLine.StartsWith("[REJECTED"))
+            {
+                // Add any pending user note first
+                if (!string.IsNullOrEmpty(currentUserNote))
+                {
+                    formattedHtml += $"<div class='user-note'><i class='bi bi-person me-1'></i><strong>Your Note:</strong><br>{currentUserNote}</div>";
+                    currentUserNote = "";
+                }
+                formattedHtml += $"<div class='rejection-note'><i class='bi bi-x-circle me-1'></i><strong>Admin Decision:</strong><br>{trimmedLine}</div>";
+            }
+            else if (trimmedLine.StartsWith("[AUTO-CANCELLED") || trimmedLine.StartsWith("[CANCELLED") || trimmedLine.StartsWith("[MANUALLY"))
+            {
+                // Add any pending user note first
+                if (!string.IsNullOrEmpty(currentUserNote))
+                {
+                    formattedHtml += $"<div class='user-note'><i class='bi bi-person me-1'></i><strong>Your Note:</strong><br>{currentUserNote}</div>";
+                    currentUserNote = "";
+                }
+                formattedHtml += $"<div class='system-note'><i class='bi bi-gear me-1'></i><strong>System Action:</strong><br>{trimmedLine}</div>";
+            }
+            else if (trimmedLine.StartsWith("Admin notes:") || trimmedLine.StartsWith("Reason:"))
+            {
+                formattedHtml += $"<div class='admin-note'><i class='bi bi-info-circle me-1'></i>{trimmedLine}</div>";
+            }
+            else if (!string.IsNullOrEmpty(trimmedLine) && !trimmedLine.StartsWith("["))
+            {
+                // This is likely a user note
+                currentUserNote += (string.IsNullOrEmpty(currentUserNote) ? "" : "\n") + trimmedLine;
+            }
+        }
+
+        // Add any remaining user note
+        if (!string.IsNullOrEmpty(currentUserNote))
+        {
+            formattedHtml += $"<div class='user-note'><i class='bi bi-person me-1'></i><strong>Your Note:</strong><br>{currentUserNote}</div>";
+        }
+
+        return formattedHtml;
+    }
+}
+
+<!-- Updated JavaScript for 24-hour countdown -->
+<script>
+    let countdownIntervals = [];
+
+    function getCurrentUTCTime() {
+        return new Date();
+    }
+
+    function getCurrentWIBTime() {
+        const utc = getCurrentUTCTime();
+        return new Date(utc.getTime() + (7 * 60 * 60 * 1000));
+    }
+
+    // Update server time display
+    function updateServerTime() {
+        const serverTimeElement = document.getElementById('server-time');
+        if (serverTimeElement) {
+            const wibTime = getCurrentWIBTime();
+            serverTimeElement.textContent = wibTime.toISOString().slice(0, 19).replace('T', ' ');
+        }
+    }
+
+    // 24-hour countdown with hours, minutes, and seconds
+    function startCountdown(transactionId, borrowDateString) {
+        const hoursElement = document.querySelector(`[data-transaction-id="${transactionId}"] .hours-display`);
+        const minutesElement = document.querySelector(`[data-transaction-id="${transactionId}"] .minutes-display`);
+        const secondsElement = document.querySelector(`[data-transaction-id="${transactionId}"] .seconds-display`);
+        const progressElement = document.querySelector(`[data-transaction-id="${transactionId}"] .countdown-progress`);
+        const timerElement = document.querySelector(`[data-transaction-id="${transactionId}"].countdown-timer`);
+
+        if (!hoursElement || !minutesElement || !secondsElement) {
+            console.error(`❌ Countdown elements not found for transaction ${transactionId}`);
+            return;
+        }
+
+        const borrowTime = new Date(borrowDateString);
+        const TIMEOUT_HOURS = 24;
+
+        const interval = setInterval(() => {
+            const currentTime = getCurrentUTCTime();
+            const elapsedMs = currentTime.getTime() - borrowTime.getTime();
+            const elapsedSeconds = elapsedMs / 1000;
+            const remainingSeconds = Math.max(0, (TIMEOUT_HOURS * 3600) - elapsedSeconds);
+
+            const hours = Math.floor(remainingSeconds / 3600);
+            const minutes = Math.floor((remainingSeconds % 3600) / 60);
+            const seconds = Math.floor(remainingSeconds % 60);
+
+            // Update display
+            hoursElement.textContent = hours.toString();
+            minutesElement.textContent = minutes.toString();
+            secondsElement.textContent = seconds.toString();
+
+            // Update progress bar
+            if (progressElement) {
+                const progressPercentage = (remainingSeconds / (TIMEOUT_HOURS * 3600)) * 100;
+                progressElement.style.width = progressPercentage + "%";
+
+                // Color coding based on remaining time
+                if (remainingSeconds <= 3600) { // Last hour
+                    if (timerElement) timerElement.className = "countdown-timer countdown-warning";
+                    progressElement.className = "progress-bar bg-danger";
+                } else if (remainingSeconds <= 10800) { // Last 3 hours
+                    if (timerElement) timerElement.className = "countdown-timer countdown-warning";
+                    progressElement.className = "progress-bar bg-warning";
+                } else {
+                    if (timerElement) timerElement.className = "countdown-timer countdown-safe";
+                    progressElement.className = "progress-bar bg-success";
+                }
+            }
+
+            // Check if expired
+            if (remainingSeconds <= 0) {
+                console.log(`⏰ Transaction ${transactionId} EXPIRED after 24 hours!`);
+                hoursElement.textContent = "0";
+                minutesElement.textContent = "0";
+                secondsElement.textContent = "0";
+                if (timerElement) timerElement.className = "countdown-timer countdown-expired";
+                if (progressElement) {
+                    progressElement.style.width = "0%";
+                    progressElement.className = "progress-bar bg-danger";
+                }
+                clearInterval(interval);
+
+                // Auto-refresh after 5 seconds
+                setTimeout(() => {
+                    console.log('🔄 Auto-refreshing page...');
+                    window.location.reload();
+                }, 5000);
+                return;
+            }
+        }, 1000);
+
+        countdownIntervals.push(interval);
+    }
+
+    // Cancel transaction function
+    function cancelTransaction(transactionId) {
+        if (confirm('Apakah Anda yakin ingin membatalkan permintaan peminjaman ini?')) {
+            const button = event.target.closest('button');
+            const originalText = button.innerHTML;
+            button.innerHTML = '<i class="bi bi-spinner spinner-border spinner-border-sm me-1"></i> Cancelling...';
+            button.disabled = true;
+
+            const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+
+            fetch(`/Borrow/CancelRequest/${transactionId}`, {
+                method: 'POST',
+                headers: {
+                    'RequestVerificationToken': token || '',
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: `__RequestVerificationToken=${encodeURIComponent(token || '')}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(`✅ ${data.message}`);
+                    window.location.reload();
+                } else {
+                    throw new Error(data.message || 'Failed to cancel request');
+                }
+            })
+            .catch(error => {
+                alert(`❌ ${error.message || 'Gagal membatalkan permintaan. Silakan coba lagi.'}`);
+                button.innerHTML = originalText;
+                button.disabled = false;
+            });
+        }
+    }
+
+    // 🔧 NEW: Return book function
+    function returnBook(transactionId) {
+        if (confirm('Are you sure you want to return this book?')) {
+            const button = event.target.closest('button');
+            const originalText = button.innerHTML;
+            button.innerHTML = '<i class="bi bi-spinner spinner-border spinner-border-sm me-1"></i> Returning...';
+            button.disabled = true;
+
+            fetch(`/Borrow/ReturnBook/${transactionId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(`✅ ${data.message}`);
+                    window.location.reload();
+                } else {
+                    throw new Error(data.message || 'Failed to return book');
+                }
+            })
+            .catch(error => {
+                alert(`❌ ${error.message || 'Error returning book. Please try again.'}`);
+                button.innerHTML = originalText;
+                button.disabled = false;
+            });
+        }
+    }
+
+    // Initialize when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('🚀 Initializing 24-hour countdown system...');
+
+        // Update server time display
+        updateServerTime();
+        setInterval(updateServerTime, 1000);
+
+        // Start countdown for each pending transaction
+        document.querySelectorAll('.countdown-timer[data-borrow-date-utc]').forEach(element => {
+            const transactionId = element.getAttribute('data-transaction-id');
+            const borrowDateUTC = element.getAttribute('data-borrow-date-utc');
+
+            console.log(`⏰ Starting 24-hour countdown for transaction ${transactionId}`);
+            startCountdown(transactionId, borrowDateUTC);
+        });
+
+        // Auto-refresh every 30 seconds for better sync
+        setInterval(() => {
+            console.log('🔄 Auto-refreshing to sync with server...');
+            window.location.reload();
+        }, 30000);
+    });
+
+    // Clean up intervals
+    window.addEventListener('beforeunload', function() {
+        countdownIntervals.forEach(interval => clearInterval(interval));
+    });
+</script>

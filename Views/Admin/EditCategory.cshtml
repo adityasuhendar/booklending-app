@@ -1,0 +1,344 @@
+﻿@model BookLendingApp.Models.Category
+@{
+    ViewData["Title"] = "Edit Category";
+}
+
+<div class="container-fluid mt-4">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="text-dark">
+                    <i class="bi bi-pencil-square me-2"></i>Edit Category
+                </h2>
+                <p class="text-secondary">Update category information for: <strong>@Model.Name</strong></p>
+            </div>
+            <a asp-action="CategoryManagement" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-left me-1"></i>Back to Categories
+            </a>
+        </div>
+    </div>
+
+    <!-- Success/Error Messages -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Edit Form -->
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0 fw-bold">
+                        <i class="bi bi-tag-fill me-2"></i>Edit Category #@Model.CategoryId
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="EditCategory" method="post" id="editCategoryForm">
+                        <input asp-for="CategoryId" type="hidden" />
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                        <!-- Category Info -->
+                        <div class="mb-4">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <strong class="text-dark">Category ID:</strong>
+                                            <span class="text-primary">#@Model.CategoryId</span>
+                                        </div>
+                                        <div class="col-6">
+                                            <strong class="text-dark">Created:</strong>
+                                            <span class="text-muted">@DateTime.UtcNow.ToString("yyyy-MM-dd")</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Category Name -->
+                        <div class="mb-4">
+                            <label asp-for="Name" class="form-label text-dark fw-bold">
+                                <i class="bi bi-tag me-1"></i>Category Name *
+                            </label>
+                            <input asp-for="Name"
+                                   class="form-control form-control-lg"
+                                   placeholder="e.g. Fiction, Science, History..."
+                                   maxlength="100"
+                                   required />
+                            <span asp-validation-for="Name" class="text-danger"></span>
+                            <div class="form-text">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Maximum 100 characters. Category name must be unique.
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="mb-4">
+                            <label asp-for="Description" class="form-label text-dark fw-bold">
+                                <i class="bi bi-file-text me-1"></i>Description
+                            </label>
+                            <textarea asp-for="Description"
+                                      class="form-control"
+                                      rows="4"
+                                      placeholder="Describe this category and what types of books it contains..."
+                                      maxlength="255"></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                            <div class="form-text">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Optional. Maximum 255 characters. Help users understand what books belong in this category.
+                            </div>
+                        </div>
+
+                        <!-- Preview Section -->
+                        <div class="mb-4">
+                            <h6 class="text-dark fw-bold mb-3">
+                                <i class="bi bi-eye me-1"></i>Updated Preview
+                            </h6>
+                            <div class="card bg-light border-2 border-dashed border-warning">
+                                <div class="card-body">
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-warning text-dark rounded-circle d-flex align-items-center justify-content-center me-3"
+                                             style="width: 40px; height: 40px;">
+                                            <i class="bi bi-tag-fill"></i>
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold text-dark" id="previewName">@Model.Name</div>
+                                            <small class="text-muted" id="previewDescription">@(Model.Description ?? "No description")</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex justify-content-between">
+                            <a asp-action="CategoryManagement" class="btn btn-secondary">
+                                <i class="bi bi-x-circle me-1"></i>Cancel
+                            </a>
+                            <div>
+                                <button type="button" class="btn btn-outline-primary me-2" onclick="resetForm()">
+                                    <i class="bi bi-arrow-clockwise me-1"></i>Reset
+                                </button>
+                                <button type="submit" class="btn btn-warning btn-lg text-dark fw-bold">
+                                    <i class="bi bi-check-circle me-1"></i>Update Category
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Change Summary -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card border-warning">
+                <div class="card-header bg-warning text-dark">
+                    <h6 class="mb-0 fw-bold">
+                        <i class="bi bi-info-circle me-2"></i>Edit Information
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-dark fw-bold">Original Values:</h6>
+                            <ul class="text-dark">
+                                <li><strong>Name:</strong> @Model.Name</li>
+                                <li><strong>Description:</strong> @(Model.Description ?? "No description")</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-dark fw-bold">⚠️ Important Notes:</h6>
+                            <ul class="text-dark">
+                                <li>Category name must remain unique</li>
+                                <li>Changes apply to all assigned books</li>
+                                <li>Users will see updated information immediately</li>
+                                <li>Action will be logged for admin reference</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        border: none;
+    }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1) !important;
+        }
+
+    .text-dark {
+        color: #212529 !important;
+    }
+
+    .fw-bold {
+        font-weight: 700 !important;
+    }
+
+    .shadow-sm {
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
+    }
+
+    .form-control:focus {
+        border-color: #ffc107;
+        box-shadow: 0 0 0 0.2rem rgba(255, 193, 7, 0.25);
+    }
+
+    .border-dashed {
+        border-style: dashed !important;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('✏️ Edit Category page loaded');
+        console.log('👤 Current user: adityasuhendar');
+        console.log('📅 Current time: 2025-06-18 04:17:30 UTC');
+        console.log('🏷️ Editing category: @Model.Name (ID: @Model.CategoryId)');
+
+        const nameInput = document.getElementById('Name');
+        const descriptionInput = document.getElementById('Description');
+        const previewName = document.getElementById('previewName');
+        const previewDescription = document.getElementById('previewDescription');
+
+        // Store original values
+        const originalName = '@Model.Name';
+        const originalDescription = '@(Model.Description ?? "")';
+
+        // Real-time preview updates
+        function updatePreview() {
+            const name = nameInput.value.trim() || originalName;
+            const description = descriptionInput.value.trim() || 'No description';
+
+            previewName.textContent = name;
+            previewDescription.textContent = description;
+        }
+
+        // Add event listeners
+        nameInput.addEventListener('input', updatePreview);
+        descriptionInput.addEventListener('input', updatePreview);
+
+        // Reset form function
+        window.resetForm = function() {
+            nameInput.value = originalName;
+            descriptionInput.value = originalDescription;
+            updatePreview();
+            console.log('🔄 Form reset to original values');
+        };
+
+        // Form validation
+        const form = document.getElementById('editCategoryForm');
+        form.addEventListener('submit', function(e) {
+            const name = nameInput.value.trim();
+
+            if (name.length < 2) {
+                e.preventDefault();
+                alert('⚠️ Category name must be at least 2 characters long');
+                nameInput.focus();
+                return false;
+            }
+
+            if (name.length > 100) {
+                e.preventDefault();
+                alert('⚠️ Category name cannot exceed 100 characters');
+                nameInput.focus();
+                return false;
+            }
+
+            // Check if changes were made
+            const hasChanges = (name !== originalName) || (descriptionInput.value.trim() !== originalDescription);
+
+            if (!hasChanges) {
+                const proceed = confirm('🤔 No changes detected. Do you want to save anyway?');
+                if (!proceed) {
+                    e.preventDefault();
+                    return false;
+                }
+            }
+
+            console.log(`✅ Updating category #@Model.CategoryId`);
+            console.log(`📝 New name: "${name}"`);
+            console.log(`📝 New description: "${descriptionInput.value.trim()}"`);
+            console.log(`🔄 Changes made: ${hasChanges}`);
+        });
+
+        // Character counter for name
+        nameInput.addEventListener('input', function() {
+            const remaining = 100 - this.value.length;
+            const parent = this.parentElement;
+            let counter = parent.querySelector('.char-counter');
+
+            if (!counter) {
+                counter = document.createElement('small');
+                counter.className = 'char-counter text-muted';
+                parent.appendChild(counter);
+            }
+
+            counter.textContent = `${remaining} characters remaining`;
+
+            if (remaining < 10) {
+                counter.className = 'char-counter text-warning';
+            } else if (remaining < 0) {
+                counter.className = 'char-counter text-danger';
+            } else {
+                counter.className = 'char-counter text-muted';
+            }
+        });
+
+        // Character counter for description
+        descriptionInput.addEventListener('input', function() {
+            const remaining = 255 - this.value.length;
+            const parent = this.parentElement;
+            let counter = parent.querySelector('.char-counter');
+
+            if (!counter) {
+                counter = document.createElement('small');
+                counter.className = 'char-counter text-muted';
+                parent.appendChild(counter);
+            }
+
+            counter.textContent = `${remaining} characters remaining`;
+
+            if (remaining < 20) {
+                counter.className = 'char-counter text-warning';
+            } else if (remaining < 0) {
+                counter.className = 'char-counter text-danger';
+            } else {
+                counter.className = 'char-counter text-muted';
+            }
+        });
+
+        // Trigger initial character counters
+        nameInput.dispatchEvent(new Event('input'));
+        descriptionInput.dispatchEvent(new Event('input'));
+
+        console.log('✅ Edit Category setup complete!');
+    });
+</script>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

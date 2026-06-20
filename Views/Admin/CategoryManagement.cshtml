@@ -1,0 +1,439 @@
+﻿@model IEnumerable<BookLendingApp.Models.Category>
+@{
+    ViewData["Title"] = "Category Management";
+}
+
+<div class="container-fluid mt-4">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="text-dark">
+                    <i class="bi bi-tags me-2"></i>Category Management
+                </h2>
+                <p class="text-secondary">Manage book categories (@Model.Count() categories)</p>
+            </div>
+            <div>
+                <a asp-action="CreateCategory" class="btn btn-success me-2">
+                    <i class="bi bi-plus-circle me-1"></i>Add New Category
+                </a>
+                <a asp-action="Dashboard" class="btn btn-outline-primary">
+                    <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success/Error Messages -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Categories Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white shadow-sm">
+                <div class="card-body text-center">
+                    <i class="bi bi-tags display-6"></i>
+                    <h4 class="fw-bold">@Model.Count()</h4>
+                    <p class="mb-0 fw-medium">Total Categories</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-success text-white shadow-sm">
+                <div class="card-body text-center">
+                    <i class="bi bi-book display-6"></i>
+                    <h4 class="fw-bold">@Model.Sum(c => c.BookCategories.Count)</h4>
+                    <p class="mb-0 fw-medium">Total Book Assignments</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-info text-white shadow-sm">
+                <div class="card-body text-center">
+                    <i class="bi bi-collection display-6"></i>
+                    <h4 class="fw-bold">@Model.Count(c => c.BookCategories.Any())</h4>
+                    <p class="mb-0 fw-medium">Categories with Books</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-8">
+                            <label for="searchInput" class="form-label text-dark fw-medium">
+                                <i class="bi bi-search me-1"></i>Search Categories
+                            </label>
+                            <input type="text" class="form-control" id="searchInput" 
+                                   placeholder="Search by category name or description...">
+                        </div>
+                        <div class="col-md-4">
+                            <button class="btn btn-outline-secondary w-100" onclick="clearSearch()">
+                                <i class="bi bi-x-circle me-1"></i>Clear Search
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Categories Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0 text-dark fw-bold">
+                        <i class="bi bi-list me-2"></i>All Categories
+                        <span class="badge bg-primary ms-2" id="resultCount">@Model.Count() categories</span>
+                    </h6>
+                </div>
+                <div class="card-body p-0">
+                    @if (!Model.Any())
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-tags display-4 text-muted"></i>
+                            <h5 class="mt-3 text-dark">No categories found</h5>
+                            <p class="text-muted">Start by creating your first book category</p>
+                            <a asp-action="CreateCategory" class="btn btn-success">
+                                <i class="bi bi-plus-circle me-1"></i>Add First Category
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0" id="categoriesTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="text-dark fw-bold">Category</th>
+                                        <th class="text-dark fw-bold">Description</th>
+                                        <th class="text-dark fw-bold">Books Assigned</th>
+                                        <th class="text-dark fw-bold">Category ID</th>
+                                        <th class="text-dark fw-bold">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var category in Model.OrderBy(c => c.Name))
+                                    {
+                                        var bookCount = category.BookCategories?.Count ?? 0;
+                                        <tr class="category-row" 
+                                            data-name="@category.Name.ToLower()" 
+                                            data-description="@(category.Description?.ToLower() ?? "")">
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                                                         style="width: 40px; height: 40px;">
+                                                        <i class="bi bi-tag-fill"></i>
+                                                    </div>
+                                                    <div>
+                                                        <div class="fw-bold text-dark">@category.Name</div>
+                                                        <small class="text-muted">Category #@category.CategoryId</small>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                @if (!string.IsNullOrEmpty(category.Description))
+                                                {
+                                                    <span class="text-dark">@category.Description</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted fst-italic">No description</span>
+                                                }
+                                            </td>
+                                            <!-- Update bagian Books Assigned column di table -->
+                                            <td>
+                                                @if (bookCount > 0)
+                                                {
+                                                    <!-- CLICKABLE: Link to view books in this category -->
+                                                    <a asp-action="CategoryBooks" asp-route-id="@category.CategoryId" 
+                                                       class="badge bg-success fw-bold text-decoration-none category-books-link" 
+                                                       title="Click to view @bookCount book(s) in this category">
+                                                        <i class="bi bi-book me-1"></i>@bookCount books
+                                                    </a>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted fw-medium">No books</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <span class="text-dark fw-bold">#@category.CategoryId</span>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    <a asp-action="EditCategory" asp-route-id="@category.CategoryId"
+                                                       class="btn btn-outline-primary btn-sm" title="Edit Category">
+                                                        <i class="bi bi-pencil"></i>
+                                                    </a>
+
+                                                    <button type="button" class="btn btn-outline-danger btn-sm" 
+                                                            title="@(bookCount > 0 ? "Cannot delete - has books assigned" : "Delete Category")"
+                                                            data-bs-toggle="modal" 
+                                                            data-bs-target="#deleteModal@(category.CategoryId)"
+                                                            @(bookCount > 0 ? "disabled" : "")>
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- No Results Message -->
+                        <div id="noResults" class="text-center py-5" style="display: none;">
+                            <i class="bi bi-search display-4 text-muted"></i>
+                            <h5 class="mt-3 text-dark">No categories match your search</h5>
+                            <p class="text-muted">Try adjusting your search terms</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modals -->
+@foreach (var category in Model)
+{
+    var bookCount = category.BookCategories?.Count ?? 0;
+    <div class="modal fade" id="deleteModal@(category.CategoryId)" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title fw-bold">
+                        <i class="bi bi-exclamation-triangle me-2"></i>Delete Category
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center mb-4">
+                        <i class="bi bi-tag-fill display-4 text-danger"></i>
+                    </div>
+                    
+                    <div class="alert alert-danger">
+                        <h6 class="text-dark fw-bold">⚠️ Warning: This action cannot be undone!</h6>
+                    </div>
+
+                    <p class="text-dark fw-medium">You are about to delete category:</p>
+                    
+                    <div class="card bg-light mb-3">
+                        <div class="card-body">
+                            <div class="row mb-2">
+                                <div class="col-4 text-dark fw-bold">Name:</div>
+                                <div class="col-8 text-dark">@category.Name</div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-4 text-dark fw-bold">Description:</div>
+                                <div class="col-8 text-dark">@(category.Description ?? "No description")</div>
+                            </div>
+                            <div class="row">
+                                <div class="col-4 text-dark fw-bold">Category ID:</div>
+                                <div class="col-8 text-dark">#@category.CategoryId</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (bookCount > 0)
+                    {
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            <strong class="text-dark">Cannot delete: This category has @bookCount book(s) assigned.</strong>
+                            <br><small class="text-muted">Remove all book assignments first before deleting this category.</small>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-success">
+                            <i class="bi bi-check-circle me-2"></i>
+                            <strong class="text-dark">Category has no book assignments. Safe to delete.</strong>
+                        </div>
+                        
+                        <div class="form-check mt-3">
+                            <input class="form-check-input" type="checkbox" id="confirmDelete@(category.CategoryId)">
+                            <label class="form-check-label text-dark fw-medium" for="confirmDelete@(category.CategoryId)">
+                                I understand this action cannot be undone
+                            </label>
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    
+                    @if (bookCount > 0)
+                    {
+                        <button type="button" class="btn btn-outline-danger" disabled>
+                            <i class="bi bi-slash-circle me-1"></i>Cannot Delete
+                        </button>
+                    }
+                    else
+                    {
+                        <form asp-action="DeleteCategory" method="post" style="display: inline;" id="deleteForm@(category.CategoryId)">
+                            <input type="hidden" name="id" value="@category.CategoryId" />
+                            <button type="submit" class="btn btn-danger fw-bold" id="deleteBtn@(category.CategoryId)" disabled>
+                                <i class="bi bi-trash me-1"></i>Delete Category
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+<style>
+    .card {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        border: none;
+    }
+
+    .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1) !important;
+    }
+
+    .text-dark {
+        color: #212529 !important;
+    }
+
+    .fw-bold {
+        font-weight: 700 !important;
+    }
+
+    .fw-medium {
+        font-weight: 500 !important;
+    }
+
+    .shadow-sm {
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
+    }
+
+    .badge {
+        font-size: 0.75em;
+        padding: 0.35em 0.65em;
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: rgba(0, 123, 255, 0.05);
+    }
+
+    .btn-outline-danger:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    /* ADDED: Clickable category books link styling */
+    .category-books-link {
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .category-books-link:hover {
+        background-color: #157347 !important;
+        transform: scale(1.05);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    .category-books-link:active {
+        transform: scale(0.98);
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('🏷️ Category Management page loaded');
+        
+        const searchInput = document.getElementById('searchInput');
+        const categoryRows = document.querySelectorAll('.category-row');
+        const noResults = document.getElementById('noResults');
+        const categoriesTable = document.getElementById('categoriesTable');
+        const resultCount = document.getElementById('resultCount');
+
+        // Search functionality
+        function filterCategories() {
+            const searchTerm = searchInput.value.toLowerCase();
+            let visibleCount = 0;
+
+            categoryRows.forEach(row => {
+                const name = row.dataset.name;
+                const description = row.dataset.description;
+
+                const matchesSearch = !searchTerm || 
+                    name.includes(searchTerm) || 
+                    description.includes(searchTerm);
+
+                row.style.display = matchesSearch ? '' : 'none';
+                
+                if (matchesSearch) visibleCount++;
+            });
+
+            resultCount.textContent = `${visibleCount} categories`;
+
+            if (visibleCount === 0) {
+                categoriesTable.style.display = 'none';
+                noResults.style.display = 'block';
+            } else {
+                categoriesTable.style.display = '';
+                noResults.style.display = 'none';
+            }
+        }
+
+        searchInput.addEventListener('input', filterCategories);
+
+        window.clearSearch = function() {
+            searchInput.value = '';
+            filterCategories();
+        };
+
+        // Delete confirmation functionality
+        const deleteCheckboxes = document.querySelectorAll('input[type="checkbox"][id^="confirmDelete"]');
+        
+        deleteCheckboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                const categoryId = this.id.replace('confirmDelete', '');
+                const deleteBtn = document.getElementById(`deleteBtn${categoryId}`);
+                
+                if (deleteBtn) {
+                    deleteBtn.disabled = !this.checked;
+                }
+            });
+        });
+
+        // Form submission handling
+        const deleteForms = document.querySelectorAll('form[id^="deleteForm"]');
+        
+        deleteForms.forEach(form => {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const confirmed = confirm('🗑️ Are you absolutely sure you want to delete this category?\n\n⚠️ This action cannot be undone!');
+                
+                if (confirmed) {
+                    this.submit();
+                }
+            });
+        });
+
+        console.log('✅ Category Management setup complete!');
+    });
+</script>

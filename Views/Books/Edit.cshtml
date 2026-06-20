@@ -1,0 +1,409 @@
+﻿@model BookLendingApp.Models.Book
+@{
+    ViewData["Title"] = "Edit Book";
+}
+
+<div class="container">
+    <!-- Header -->
+    <div class="row mb-4 align-items-center">
+        <div class="col-md-8">
+            <h1 class="display-6 fw-bold">Edit Book</h1>
+            <p class="lead">Update book information in the library collection</p>
+        </div>
+        <div class="col-md-4">
+            <div class="d-flex justify-content-md-end">
+                <a asp-controller="Books" asp-action="Index" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Catalog
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Messages -->
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Validation Summary -->
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <h6><i class="bi bi-exclamation-triangle me-2"></i>Please correct the following errors:</h6>
+            <div asp-validation-summary="All" class="text-danger mb-0"></div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Edit Form -->
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card form-card">
+                <div class="card-body p-4">
+                    <form asp-action="Edit" method="post" enctype="multipart/form-data">
+                        <input asp-for="BookId" type="hidden" />
+                        <input asp-for="CoverImagePath" type="hidden" />
+                        <input asp-for="CreatedDate" type="hidden" />
+                        
+                        <div class="row">
+                            <!-- Left Column -->
+                            <div class="col-md-6">
+                                <!-- Title -->
+                                <div class="mb-3">
+                                    <label asp-for="Title" class="form-label fw-semibold">
+                                        <i class="bi bi-book me-1"></i> Book Title <span class="text-danger">*</span>
+                                    </label>
+                                    <input asp-for="Title" class="form-control form-control-lg" placeholder="Enter book title" />
+                                    <span asp-validation-for="Title" class="text-danger small"></span>
+                                </div>
+
+                                <!-- Author -->
+                                <div class="mb-3">
+                                    <label asp-for="Author" class="form-label fw-semibold">
+                                        <i class="bi bi-person me-1"></i> Author <span class="text-danger">*</span>
+                                    </label>
+                                    <input asp-for="Author" class="form-control" placeholder="Enter author name" />
+                                    <span asp-validation-for="Author" class="text-danger small"></span>
+                                </div>
+
+                                <!-- ISBN -->
+                                <div class="mb-3">
+                                    <label asp-for="ISBN" class="form-label fw-semibold">
+                                        <i class="bi bi-upc me-1"></i> ISBN <span class="text-danger">*</span>
+                                    </label>
+                                    <input asp-for="ISBN" class="form-control" placeholder="Enter ISBN number" />
+                                    <span asp-validation-for="ISBN" class="text-danger small"></span>
+                                    <div class="form-text">Enter the 10 or 13 digit ISBN number</div>
+                                </div>
+
+                                <!-- Quantity -->
+                                <div class="mb-3">
+                                    <label asp-for="Quantity" class="form-label fw-semibold">
+                                        <i class="bi bi-stack me-1"></i> Quantity <span class="text-danger">*</span>
+                                    </label>
+                                    <input asp-for="Quantity" type="number" min="0" class="form-control" placeholder="Enter quantity" />
+                                    <span asp-validation-for="Quantity" class="text-danger small"></span>
+                                    <div class="form-text">Number of copies available</div>
+                                </div>
+                            </div>
+
+                            <!-- Right Column -->
+                            <div class="col-md-6">
+                                <!-- Current Cover Image Preview -->
+                                @if (!string.IsNullOrEmpty(Model.CoverImagePath))
+                                {
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">
+                                            <i class="bi bi-image me-1"></i> Current Cover Image
+                                        </label>
+                                        <div class="current-image-preview">
+                                            <img src="@Model.CoverImagePath" alt="@Model.Title" class="img-fluid rounded shadow-sm" style="max-height: 200px; max-width: 100%;" />
+                                        </div>
+                                    </div>
+                                }
+
+                                <!-- Categories -->
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">
+                                        <i class="bi bi-tags me-1"></i> Categories
+                                    </label>
+                                    @if (ViewData["Categories"] != null)
+                                    {
+                                        <div class="category-checkboxes">
+                                            @{
+                                                var selectedCategories = ViewData["SelectedCategories"] as List<int> ?? new List<int>();
+                                            }
+                                            @foreach (var category in ViewData["Categories"] as SelectList)
+                                            {
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="selectedCategories" 
+                                                           value="@category.Value" id="category_@category.Value"
+                                                           @(selectedCategories.Contains(int.Parse(category.Value)) ? "checked" : "") />
+                                                    <label class="form-check-label" for="category_@category.Value">
+                                                        @category.Text
+                                                    </label>
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                    <div class="form-text">Select one or more categories for this book</div>
+                                </div>
+
+                                <!-- New Cover Image -->
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">
+                                        <i class="bi bi-image me-1"></i> Update Cover Image
+                                    </label>
+                                    <input type="file" name="coverImage" class="form-control" accept="image/*" />
+                                    <div class="form-text">
+                                        Upload a new cover image (JPG, PNG, GIF - Max 5MB)
+                                        @if (!string.IsNullOrEmpty(Model.CoverImagePath))
+                                        {
+                                            <br><small class="text-muted">Leave empty to keep current image</small>
+                                        }
+                                    </div>
+                                </div>
+
+                                <!-- Book Info -->
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">
+                                        <i class="bi bi-info-circle me-1"></i> Book Information
+                                    </label>
+                                    <div class="info-card p-3 rounded bg-light">
+                                        <small class="text-muted d-block">
+                                            <strong>Book ID:</strong> @Model.BookId
+                                        </small>
+                                        <small class="text-muted d-block">
+                                            <strong>Created:</strong> @Model.CreatedDate.ToString("MMM dd, yyyy 'at' HH:mm")
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Description (Full Width) -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="mb-4">
+                                    <label asp-for="Description" class="form-label fw-semibold">
+                                        <i class="bi bi-text-paragraph me-1"></i> Description
+                                    </label>
+                                    <textarea asp-for="Description" class="form-control" rows="4" placeholder="Enter book description..."></textarea>
+                                    <span asp-validation-for="Description" class="text-danger small"></span>
+                                    <div class="form-text">Provide a brief description of the book's content</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                                    <div class="text-muted small">
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        Fields marked with <span class="text-danger">*</span> are required
+                                    </div>
+                                    <div>
+                                        <a asp-controller="Books" asp-action="Details" asp-route-id="@Model.BookId" class="btn btn-outline-info me-2">
+                                            <i class="bi bi-eye me-1"></i> View Details
+                                        </a>
+                                        <a asp-controller="Books" asp-action="Index" class="btn btn-outline-secondary me-2">
+                                            <i class="bi bi-x-lg me-1"></i> Cancel
+                                        </a>
+                                        <button type="submit" class="btn btn-warning btn-lg">
+                                            <i class="bi bi-pencil-square me-1"></i> Update Book
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-card {
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        border: none;
+        overflow: hidden;
+    }
+
+    .form-card .card-body {
+        background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+    }
+
+    .form-control, .form-select {
+        border-radius: 8px;
+        border: 2px solid #e9ecef;
+        transition: all 0.3s ease;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: #fd7e14;
+        box-shadow: 0 0 0 0.2rem rgba(253, 126, 20, 0.1);
+    }
+
+    .form-control-lg {
+        font-size: 1.1rem;
+        font-weight: 500;
+    }
+
+    .form-label {
+        color: #495057;
+        margin-bottom: 0.5rem;
+    }
+
+    .form-label .bi {
+        color: #6c757d;
+    }
+
+    .category-checkboxes {
+        max-height: 180px;
+        overflow-y: auto;
+        border: 2px solid #e9ecef;
+        border-radius: 8px;
+        padding: 0.75rem;
+        background-color: #fff;
+    }
+
+    .form-check {
+        margin-bottom: 0.5rem;
+    }
+
+    .form-check:last-child {
+        margin-bottom: 0;
+    }
+
+    .form-check-input:checked {
+        background-color: #fd7e14;
+        border-color: #fd7e14;
+    }
+
+    .current-image-preview {
+        border: 2px dashed #e9ecef;
+        border-radius: 8px;
+        padding: 1rem;
+        text-align: center;
+        background-color: #f8f9fa;
+    }
+
+    .info-card {
+        border: 2px solid #e9ecef;
+        background-color: #f8f9fa !important;
+    }
+
+    .btn {
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+    .btn-warning {
+        background: linear-gradient(135deg, #fd7e14 0%, #e55100 100%);
+        border: none;
+        color: white;
+        box-shadow: 0 2px 10px rgba(253, 126, 20, 0.3);
+    }
+
+    .btn-warning:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(253, 126, 20, 0.4);
+        color: white;
+    }
+
+    .btn-outline-secondary {
+        color: #6c757d;
+        border-color: #6c757d;
+    }
+
+    .btn-outline-secondary:hover {
+        background-color: #6c757d;
+        border-color: #6c757d;
+        transform: translateY(-1px);
+    }
+
+    .btn-outline-info {
+        color: #0dcaf0;
+        border-color: #0dcaf0;
+    }
+
+    .btn-outline-info:hover {
+        background-color: #0dcaf0;
+        border-color: #0dcaf0;
+        transform: translateY(-1px);
+    }
+
+    .alert {
+        border-radius: 8px;
+        border: none;
+    }
+
+    .text-danger {
+        font-weight: 500;
+    }
+
+    .border-top {
+        border-color: #e9ecef !important;
+    }
+</style>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    
+    <script>
+        // File upload preview and validation
+        document.querySelector('input[name="coverImage"]').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const fileSize = file.size / 1024 / 1024; // MB
+                if (fileSize > 5) {
+                    alert('File size must be less than 5MB');
+                    e.target.value = '';
+                    return;
+                }
+
+                // Show preview of new image
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const currentPreview = document.querySelector('.current-image-preview img');
+                    if (currentPreview) {
+                        currentPreview.src = e.target.result;
+                        currentPreview.style.border = '3px solid #fd7e14';
+                        
+                        // Add "NEW" badge
+                        let badge = document.querySelector('.new-image-badge');
+                        if (!badge) {
+                            badge = document.createElement('span');
+                            badge.className = 'badge bg-warning position-absolute new-image-badge';
+                            badge.style.top = '10px';
+                            badge.style.right = '10px';
+                            badge.innerHTML = 'NEW';
+                            
+                            const preview = document.querySelector('.current-image-preview');
+                            preview.style.position = 'relative';
+                            preview.appendChild(badge);
+                        }
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Form validation styling
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const requiredFields = document.querySelectorAll('input[required], select[required]');
+            let isValid = true;
+            
+            requiredFields.forEach(field => {
+                if (!field.value.trim()) {
+                    field.classList.add('is-invalid');
+                    isValid = false;
+                } else {
+                    field.classList.remove('is-invalid');
+                    field.classList.add('is-valid');
+                }
+            });
+            
+            if (!isValid) {
+                e.preventDefault();
+                document.querySelector('.alert')?.scrollIntoView({ behavior: 'smooth' });
+            }
+        });
+
+        // Auto-resize textarea
+        const textarea = document.querySelector('textarea');
+        if (textarea) {
+            textarea.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = (this.scrollHeight) + 'px';
+            });
+        }
+    </script>
+}

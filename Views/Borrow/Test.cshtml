@@ -1,0 +1,357 @@
+﻿@model BookLendingApp.Models.Book
+@{
+    ViewData["Title"] = "Borrow Book - " + Model.Title;
+
+    // 🔧 FIX: Correct WIB timezone handling
+    TimeZoneInfo wibTimeZone = TimeZoneInfo.FindSystemTimeZoneById("SE Asia Standard Time");
+    var currentUTC = DateTime.UtcNow;
+    var currentWIB = TimeZoneInfo.ConvertTimeFromUtc(currentUTC, wibTimeZone);
+    var dueDateUTC = currentUTC.AddDays(14);
+    var dueDateWIB = TimeZoneInfo.ConvertTimeFromUtc(dueDateUTC, wibTimeZone);
+}
+
+<div class="container mt-4">
+    <!-- 🧪 TESTING TOOLS - Tampil hanya untuk admin/superadmin -->
+    @if (User.IsInRole("Admin") || User.IsInRole("Superadmin"))
+    {
+        <div class="alert alert-warning" id="testingTools">
+            <div class="d-flex justify-content-between align-items-center">
+                <h6><i class="bi bi-bug me-1"></i>Race Condition Testing Tools (Admin Only)</h6>
+                <button class="btn btn-sm btn-outline-warning" onclick="toggleTestTools()">
+                    <span id="toggleText">Show</span> Tools
+                </button>
+            </div>
+
+            <div id="testToolsContent" style="display: none;" class="mt-3">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Quick Tests:</h6>
+                        <button class="btn btn-primary btn-sm me-2 mb-2" onclick="testDoubleClick()">
+                            <i class="bi bi-mouse"></i> Double Click Test
+                        </button>
+                        <button class="btn btn-warning btn-sm me-2 mb-2" onclick="testRapidFire(3)">
+                            <i class="bi bi-lightning"></i> 3x Rapid Fire
+                        </button>
+                        <button class="btn btn-danger btn-sm me-2 mb-2" onclick="testRapidFire(5)">
+                            <i class="bi bi-fire"></i> 5x Spam Test
+                        </button>
+                        <button class="btn btn-info btn-sm mb-2" onclick="testConcurrent()">
+                            <i class="bi bi-diagram-3"></i> Concurrent Test
+                        </button>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Test Console:</h6>
+                        <div id="miniConsole" style="background: #1e1e1e; color: #00ff00; padding: 10px; height: 120px; overflow-y: auto; font-family: monospace; font-size: 11px; border-radius: 5px;">
+                            <div>🚀 Test console ready...</div>
+                        </div>
+                        <button class="btn btn-secondary btn-sm mt-2" onclick="clearMiniConsole()">Clear</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Display current time for debugging -->
+    <div class="alert alert-info mb-3">
+        <h6><i class="bi bi-clock me-1"></i>Current Time Information</h6>
+        <div class="row">
+            <div class="col-md-6">
+                <strong>Server UTC:</strong> @currentUTC.ToString("yyyy-MM-dd HH:mm:ss") UTC
+            </div>
+            <div class="col-md-6">
+                <strong>Indonesia WIB:</strong> @currentWIB.ToString("yyyy-MM-dd HH:mm:ss") WIB
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-journal-arrow-down me-2"></i>Borrow Book Confirmation
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-4 mb-md-0">
+                            <div style="height: 250px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); border-radius: 10px;">
+                                @if (!string.IsNullOrEmpty(Model.CoverImagePath))
+                                {
+                                    <img src="@Model.CoverImagePath" alt="@Model.Title" style="max-height: 100%; max-width: 100%; object-fit: contain;" class="rounded shadow">
+                                }
+                                else
+                                {
+                                    <i class="bi bi-book display-3 text-muted"></i>
+                                }
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <h3>@Model.Title</h3>
+                            <h5 class="text-muted mb-3">by @Model.Author</h5>
+
+                            <div class="mb-3">
+                                <strong>ISBN:</strong> @(string.IsNullOrEmpty(Model.ISBN) ? "Not specified" : Model.ISBN)
+                            </div>
+
+                            @if (Model.BookCategories != null && Model.BookCategories.Any())
+                            {
+                                <div class="mb-3">
+                                    <strong>Categories:</strong>
+                                    @foreach (var bc in Model.BookCategories)
+                                    {
+                                        <span class="badge bg-info text-dark me-1">@bc.Category?.Name</span>
+                                    }
+                                </div>
+                            }
+
+                            <div class="alert alert-info">
+                                <h6><i class="bi bi-info-circle me-1"></i>Borrowing Terms:</h6>
+                                <ul class="mb-0">
+                                    <li><strong>Borrowing Period:</strong> 14 days</li>
+                                    <li>
+                                        <strong>Due Date (WIB):</strong> @dueDateWIB.ToString("dd MMMM yyyy, HH:mm") WIB
+                                    </li>
+                                    <li><strong>Auto-Cancel Warning:</strong> ⚡ Request will auto-cancel in <span class="text-danger fw-bold">24 hours</span> if not approved by admin</li>
+                                    <li><strong>Late Return:</strong> Please return on time to avoid restrictions</li>
+                                    <li><strong>Condition:</strong> Please return the book in the same condition</li>
+                                </ul>
+                            </div>
+
+                            <!-- Add timezone warning -->
+                            <div class="alert alert-warning">
+                                <h6><i class="bi bi-exclamation-triangle me-1"></i>Testing Mode Notice:</h6>
+                                <p class="mb-0">
+                                    ⚡ <strong>24-hours Auto-Cancel Active!</strong> Your borrow request will be automatically cancelled
+                                    if not approved within 24 hours. This is for testing purposes only.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form asp-action="BorrowBook" method="post" id="borrowForm">
+                        <input type="hidden" name="bookId" value="@Model.BookId" />
+
+                        <div class="mb-3">
+                            <label for="notes" class="form-label">Notes (Optional)</label>
+                            <textarea name="notes" id="notes" class="form-control" rows="3"
+                                      placeholder="Any special notes or comments about this borrowing..."></textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a asp-controller="Books" asp-action="Details" asp-route-id="@Model.BookId"
+                               class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-1"></i> Back
+                            </a>
+                            <button type="submit" class="btn btn-success" id="borrowButton">
+                                <i class="bi bi-check-lg me-1"></i> Confirm Borrow
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 🔧 FIX: Correct timezone handling in JavaScript
+    const WIB_OFFSET_HOURS = 7;
+    const WIB_OFFSET_MS = WIB_OFFSET_HOURS * 60 * 60 * 1000;
+
+    function getCurrentWIBTime() {
+        const utcTime = new Date();
+        return new Date(utcTime.getTime() + WIB_OFFSET_MS);
+    }
+
+    // Update current time display every second
+    function updateTimeDisplay() {
+        const now = new Date();
+        const nowWIB = getCurrentWIBTime();
+
+        console.log(`🕐 Current UTC: ${now.toISOString().slice(0, 19).replace('T', ' ')} UTC`);
+        console.log(`🕐 Current WIB: ${nowWIB.toISOString().slice(0, 19).replace('T', ' ')} WIB`);
+    }
+
+    // Update time every second
+    setInterval(updateTimeDisplay, 1000);
+    updateTimeDisplay(); // Initial call
+
+    // 🧪 RACE CONDITION TESTING FUNCTIONS
+
+    let miniConsole = document.getElementById('miniConsole');
+
+    function logToMiniConsole(message, type = 'info') {
+        if (!miniConsole) return;
+
+        const timestamp = new Date().toLocaleTimeString();
+        const colors = {
+            info: '#00ff00',
+            error: '#ff4444',
+            warn: '#ffaa00',
+            success: '#00aa00'
+        };
+
+        miniConsole.innerHTML += `<div style="color: ${colors[type]}">[${timestamp}] ${message}</div>`;
+        miniConsole.scrollTop = miniConsole.scrollHeight;
+    }
+
+    function clearMiniConsole() {
+        if (miniConsole) {
+            miniConsole.innerHTML = '<div>🚀 Test console cleared...</div>';
+        }
+    }
+
+    function toggleTestTools() {
+        const content = document.getElementById('testToolsContent');
+        const toggleText = document.getElementById('toggleText');
+
+        if (content.style.display === 'none') {
+            content.style.display = 'block';
+            toggleText.textContent = 'Hide';
+        } else {
+            content.style.display = 'none';
+            toggleText.textContent = 'Show';
+        }
+    }
+
+    // 🧪 TEST 1: Double Click Test
+    function testDoubleClick() {
+        logToMiniConsole('🧪 Starting double click test...', 'info');
+
+        const borrowButton = document.getElementById('borrowButton');
+        if (!borrowButton) {
+            logToMiniConsole('❌ Borrow button not found', 'error');
+            return;
+        }
+
+        // First click
+        logToMiniConsole('📤 Click 1', 'info');
+        borrowButton.click();
+
+        // Second click after 10ms
+        setTimeout(() => {
+            logToMiniConsole('📤 Click 2 (10ms delay)', 'info');
+            borrowButton.click();
+        }, 10);
+
+        logToMiniConsole('✅ Double click test completed', 'success');
+    }
+
+    // 🧪 TEST 2: Rapid Fire Test
+    function testRapidFire(clickCount) {
+        logToMiniConsole(`🧪 Starting ${clickCount}x rapid fire test...`, 'info');
+
+        const form = document.getElementById('borrowForm');
+        if (!form) {
+            logToMiniConsole('❌ Form not found', 'error');
+            return;
+        }
+
+        for (let i = 0; i < clickCount; i++) {
+            setTimeout(() => {
+                logToMiniConsole(`📤 Rapid click ${i + 1}`, 'info');
+                form.submit();
+            }, i * 20); // 20ms intervals
+        }
+
+        logToMiniConsole(`✅ ${clickCount}x rapid fire test initiated`, 'success');
+    }
+
+    // 🧪 TEST 3: Concurrent AJAX Test
+    async function testConcurrent() {
+        logToMiniConsole('🧪 Starting concurrent AJAX test...', 'info');
+
+        const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+        const bookId = @Model.BookId;
+        const requests = [];
+        const numberOfRequests = 3;
+
+        for (let i = 0; i < numberOfRequests; i++) {
+            const request = fetch('/Books/BorrowBook', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: `bookId=${bookId}&__RequestVerificationToken=${encodeURIComponent(token)}`
+            });
+
+            requests.push(request);
+            logToMiniConsole(`📤 Concurrent request ${i + 1} sent`, 'info');
+        }
+
+        try {
+            const responses = await Promise.all(requests);
+
+            logToMiniConsole('📊 Concurrent test results:', 'info');
+            for (let i = 0; i < responses.length; i++) {
+                const response = responses[i];
+                if (response.status === 200 || response.status === 302) {
+                    logToMiniConsole(`✅ Request ${i + 1}: SUCCESS (${response.status})`, 'success');
+                } else {
+                    logToMiniConsole(`❌ Request ${i + 1}: FAILED (${response.status})`, 'error');
+                }
+            }
+
+        } catch (error) {
+            logToMiniConsole(`❌ Error during concurrent test: ${error}`, 'error');
+        }
+    }
+
+    // Add form submission logging
+    document.getElementById('borrowForm').addEventListener('submit', function(e) {
+        const now = new Date();
+        const nowWIB = getCurrentWIBTime();
+
+        console.log(`📝 Form submitted at:`);
+        console.log(`   UTC: ${now.toISOString().slice(0, 19).replace('T', ' ')} UTC`);
+        console.log(`   WIB: ${nowWIB.toISOString().slice(0, 19).replace('T', ' ')} WIB`);
+        console.log(`   User: ${@Json.Serialize(User.Identity.Name ?? "Anonymous")}`);
+        console.log(`   Book: @Model.Title`);
+
+        logToMiniConsole(`📝 Form submitted normally`, 'info');
+    });
+
+    // 🎯 QUICK KEYBOARD SHORTCUTS
+    document.addEventListener('keydown', function(e) {
+        // Only for admin/superadmin
+        @if (User.IsInRole("Admin") || User.IsInRole("Superadmin"))
+        {
+                <text>
+                if (e.ctrlKey) {
+                    switch(e.key) {
+                        case '1':
+                            e.preventDefault();
+                            testDoubleClick();
+                            break;
+                        case '2':
+                            e.preventDefault();
+                            testRapidFire(3);
+                            break;
+                        case '3':
+                            e.preventDefault();
+                            testRapidFire(5);
+                            break;
+                        case '4':
+                            e.preventDefault();
+                            testConcurrent();
+                            break;
+                    }
+                }
+                </text>
+        }
+    });
+
+    // Show keyboard shortcuts info
+    @if (User.IsInRole("Admin") || User.IsInRole("Superadmin"))
+    {
+            <text>
+            console.log('🎯 Race Condition Test Shortcuts:');
+            console.log('   Ctrl+1: Double Click Test');
+            console.log('   Ctrl+2: 3x Rapid Fire Test');
+            console.log('   Ctrl+3: 5x Spam Test');
+            console.log('   Ctrl+4: Concurrent AJAX Test');
+            </text>
+    }
+</script>

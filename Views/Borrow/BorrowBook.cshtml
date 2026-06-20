@@ -1,0 +1,115 @@
+﻿@model BookLendingApp.Models.Book
+@{
+    ViewData["Title"] = "Borrow Book - " + Model.Title;
+
+    // 🔧 FIX: Correct WIB timezone handling
+    TimeZoneInfo wibTimeZone = TimeZoneInfo.FindSystemTimeZoneById("SE Asia Standard Time");
+    var currentUTC = DateTime.UtcNow;
+    var currentWIB = TimeZoneInfo.ConvertTimeFromUtc(currentUTC, wibTimeZone);
+    var dueDateUTC = currentUTC.AddDays(14);
+    var dueDateWIB = TimeZoneInfo.ConvertTimeFromUtc(dueDateUTC, wibTimeZone);
+}
+
+<div class="container mt-4">
+    <!-- Display current time for debugging -->
+    <div class="alert alert-info mb-3">
+        <h6><i class="bi bi-clock me-1"></i>Current Time Information</h6>
+        <div class="row">
+            <div class="col-md-6">
+                <strong>Server UTC:</strong> @currentUTC.ToString("yyyy-MM-dd HH:mm:ss") UTC
+            </div>
+            <div class="col-md-6">
+                <strong>Indonesia WIB:</strong> @currentWIB.ToString("yyyy-MM-dd HH:mm:ss") WIB
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-journal-arrow-down me-2"></i>Borrow Book Confirmation
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-4 mb-md-0">
+                            <div style="height: 250px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); border-radius: 10px;">
+                                @if (!string.IsNullOrEmpty(Model.CoverImagePath))
+                                {
+                                    <img src="@Model.CoverImagePath" alt="@Model.Title" style="max-height: 100%; max-width: 100%; object-fit: contain;" class="rounded shadow">
+                                }
+                                else
+                                {
+                                    <i class="bi bi-book display-3 text-muted"></i>
+                                }
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <h3>@Model.Title</h3>
+                            <h5 class="text-muted mb-3">by @Model.Author</h5>
+
+                            <div class="mb-3">
+                                <strong>ISBN:</strong> @(string.IsNullOrEmpty(Model.ISBN) ? "Not specified" : Model.ISBN)
+                            </div>
+
+                            @if (Model.BookCategories != null && Model.BookCategories.Any())
+                            {
+                                <div class="mb-3">
+                                    <strong>Categories:</strong>
+                                    @foreach (var bc in Model.BookCategories)
+                                    {
+                                        <span class="badge bg-info text-dark me-1">@bc.Category?.Name</span>
+                                    }
+                                </div>
+                            }
+
+                            <div class="alert alert-info">
+                                <h6><i class="bi bi-info-circle me-1"></i>Borrowing Terms:</h6>
+                                <ul class="mb-0">
+                                    <li><strong>Borrowing Period:</strong> 14 days</li>
+                                    <li>
+                                        <strong>Due Date (WIB):</strong> @dueDateWIB.ToString("dd MMMM yyyy, HH:mm") WIB
+                                    </li>
+                                    <li><strong>Auto-Cancel Warning:</strong> ⚡ Request will auto-cancel in <span class="text-danger fw-bold">24 hours</span> if not approved by admin</li>
+                                    <li><strong>Late Return:</strong> Please return on time to avoid restrictions</li>
+                                    <li><strong>Condition:</strong> Please return the book in the same condition</li>
+                                </ul>
+                            </div>
+
+                            <!-- Add timezone warning -->
+                            <div class="alert alert-warning">
+                                <h6><i class="bi bi-exclamation-triangle me-1"></i>Testing Mode Notice:</h6>
+                                <p class="mb-0">
+                                    ⚡ <strong>24-hours Auto-Cancel Active!</strong> Your borrow request will be automatically cancelled
+                                    if not approved within 24 hours. This is for testing purposes only.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form asp-action="BorrowBook" method="post">
+                        <input type="hidden" name="bookId" value="@Model.BookId" />
+
+                        <div class="mb-3">
+                            <label for="notes" class="form-label">Notes (Optional)</label>
+                            <textarea name="notes" id="notes" class="form-control" rows="3"
+                                      placeholder="Any special notes or comments about this borrowing..."></textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a asp-controller="Books" asp-action="Details" asp-route-id="@Model.BookId"
+                               class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-1"></i> Back
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-lg me-1"></i> Confirm Borrow
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

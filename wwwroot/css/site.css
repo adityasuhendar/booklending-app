@@ -1,0 +1,276 @@
+:root {
+    --primary: #3949AB;
+    --secondary: #5C6BC0;
+    --success: #43A047;
+    --warning: #FFA000;
+    --danger: #E53935;
+    --light: #F5F5F5;
+    --dark: #212121;
+    --text-color: #333333;
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    color: var(--text-color);
+    background-color: #f8f9fa;
+    padding-top: 70px;
+}
+
+.bg-primary {
+    background-color: var(--primary) !important;
+}
+
+.btn-primary {
+    background-color: var(--primary);
+    border-color: var(--primary);
+}
+
+    .btn-primary:hover {
+        background-color: var(--secondary);
+        border-color: var(--secondary);
+    }
+
+.navbar {
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    padding: 0.5rem 1rem;
+}
+
+.navbar-brand {
+    font-weight: 700;
+    font-size: 1.5rem;
+}
+
+.navbar-nav .nav-link {
+    font-weight: 500;
+    padding: 0.8rem 1rem;
+    font-size: 0.95rem;
+    transition: all 0.3s;
+}
+
+    .navbar-nav .nav-link:hover,
+    .navbar-nav .nav-link.active {
+        background-color: rgba(255, 255, 255, 0.1);
+        border-radius: 5px;
+    }
+
+.content-wrapper {
+    flex: 1;
+    padding: 2rem 0;
+}
+
+.card {
+    border: none;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    transition: transform 0.3s, box-shadow 0.3s;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+}
+
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+    }
+
+.card-header {
+    background-color: var(--primary);
+    color: white;
+    font-weight: 600;
+    border: none;
+    padding: 0.8rem 1rem;
+}
+
+.book-card {
+    height: 100%;
+}
+
+.book-cover {
+    height: 220px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #e9ecef;
+}
+
+    .book-cover img {
+        max-height: 100%;
+        max-width: 100%;
+        object-fit: cover;
+    }
+
+.book-info {
+    padding: 1rem;
+}
+
+.book-title {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    height: 3rem;
+}
+
+.book-author {
+    color: #666;
+    margin-bottom: 0.5rem;
+}
+
+.book-categories {
+    margin-top: 0.5rem;
+}
+
+.badge-category {
+    background-color: var(--secondary);
+    color: white;
+    font-weight: 500;
+    margin-right: 5px;
+    margin-bottom: 5px;
+}
+
+.status-badge {
+    font-size: 85%;
+    padding: 0.35em 0.65em;
+    font-weight: 600;
+}
+
+.status-pending {
+    background-color: #FFA000;
+}
+
+.status-approved {
+    background-color: var(--success);
+}
+
+.status-rejected {
+    background-color: var(--danger);
+}
+
+.status-returned {
+    background-color: var(--secondary);
+}
+
+.footer {
+    background-color: var(--primary);
+    margin-top: auto;
+}
+
+    .footer a {
+        text-decoration: none;
+        transition: opacity 0.3s;
+    }
+
+        .footer a:hover {
+            opacity: 0.8;
+        }
+
+.social-links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.2);
+    transition: all 0.3s;
+}
+
+    .social-links a:hover {
+        background-color: rgba(255, 255, 255, 0.3);
+    }
+
+.form-control {
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    border: 1px solid #ced4da;
+}
+
+    .form-control:focus {
+        border-color: var(--secondary);
+        box-shadow: 0 0 0 0.2rem rgba(92, 107, 192, 0.25);
+    }
+
+.btn {
+    padding: 0.5rem 1.5rem;
+    border-radius: 8px;
+    font-weight: 500;
+    transition: all 0.3s;
+}
+
+.table {
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+    .table thead {
+        background-color: var(--primary);
+        color: white;
+    }
+
+.pagination .page-item.active .page-link {
+    background-color: var(--primary);
+    border-color: var(--primary);
+}
+
+.pagination .page-link {
+    color: var(--primary);
+}
+
+.filter-card {
+    margin-bottom: 1.5rem;
+}
+
+.dashboard-stat {
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+    color: white;
+    display: flex;
+    align-items: center;
+}
+
+    .dashboard-stat i {
+        font-size: 2.5rem;
+        margin-right: 1rem;
+    }
+
+.dashboard-stat-number {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.dashboard-stat-label {
+    font-size: 1rem;
+    opacity: 0.8;
+}
+
+.dashboard-stat-books {
+    background: linear-gradient(to right, #3949AB, #5C6BC0);
+}
+
+.dashboard-stat-borrowed {
+    background: linear-gradient(to right, #43A047, #66BB6A);
+}
+
+.dashboard-stat-pending {
+    background: linear-gradient(to right, #FFA000, #FFB74D);
+}
+
+.dashboard-stat-overdue {
+    background: linear-gradient(to right, #E53935, #EF5350);
+}
+
+.section-title {
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--primary);
+    display: inline-block;
+}
+

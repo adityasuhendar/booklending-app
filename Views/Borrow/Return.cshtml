@@ -1,0 +1,131 @@
+﻿@model BookLendingApp.Models.BorrowTransaction
+@{
+    ViewData["Title"] = "Return Book";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="mb-0">
+                        <i class="bi bi-journal-arrow-up me-2"></i>Return Book Confirmation
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-4 mb-md-0">
+                            <div style="height: 250px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); border-radius: 10px;">
+                                @if (!string.IsNullOrEmpty(Model.Book?.CoverImagePath))
+                                {
+                                    <img src="@Model.Book.CoverImagePath" alt="@Model.Book.Title" style="max-height: 100%; max-width: 100%; object-fit: contain;" class="rounded shadow">
+                                }
+                                else
+                                {
+                                    <i class="bi bi-book display-3 text-muted"></i>
+                                }
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <h3>@(Model.Book?.Title ?? "Unknown Book")</h3>
+                            <h5 class="text-muted mb-3">by @(Model.Book?.Author ?? "Unknown Author")</h5>
+
+                            <div class="mb-3">
+                                <strong>Transaction ID:</strong> #@Model.TransactionId
+                            </div>
+
+                            <div class="mb-3">
+                                <strong>Borrowed Date:</strong> @Model.BorrowDate.ToString("MMMM dd, yyyy HH:mm") WIB
+                            </div>
+
+                            <div class="mb-3">
+                                <strong>Due Date:</strong> @Model.DueDate.ToString("MMMM dd, yyyy HH:mm") WIB
+                            </div>
+
+                            @{
+                                var currentTimeWIB = DateTime.UtcNow.AddHours(7); // Convert to WIB
+                                var isOverdue = Model.DueDate < currentTimeWIB;
+                                var daysDiff = isOverdue
+                                ? (int)(currentTimeWIB - Model.DueDate).TotalDays
+                                : (int)(Model.DueDate - currentTimeWIB).TotalDays;
+                            }
+
+                            @if (isOverdue)
+                            {
+                                <div class="alert alert-danger">
+                                    <h6><i class="bi bi-exclamation-triangle me-1"></i>Overdue Notice:</h6>
+                                    <p class="mb-0">This book is <strong>@daysDiff days overdue</strong>. Please return it as soon as possible.</p>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="alert alert-info">
+                                    <h6><i class="bi bi-info-circle me-1"></i>Return Information:</h6>
+                                    <p class="mb-0">This book is due in <strong>@daysDiff days</strong>. You are returning it on time. Thank you!</p>
+                                </div>
+                            }
+
+                            @if (!string.IsNullOrEmpty(Model.Notes))
+                            {
+                                <div class="mb-3">
+                                    <strong>Borrow Notes:</strong>
+                                    <p class="text-muted small">@Model.Notes</p>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <form asp-action="Return" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="transactionId" value="@Model.TransactionId" />
+
+                        <div class="mb-3">
+                            <label for="returnNotes" class="form-label">Return Notes (Optional)</label>
+                            <textarea name="returnNotes" id="returnNotes" class="form-control" rows="3"
+                                      placeholder="Any comments about the book condition, damages, or return..."></textarea>
+                            <small class="form-text text-muted">Please note any damage or issues with the book condition.</small>
+                        </div>
+
+                        <div class="alert alert-warning">
+                            <h6><i class="bi bi-exclamation-triangle me-1"></i>Before Returning:</h6>
+                            <ul class="mb-0">
+                                <li>Ensure the book is in good condition</li>
+                                <li>Remove any bookmarks or personal items</li>
+                                <li>Report any damage in the notes above</li>
+                            </ul>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a asp-action="Index" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-1"></i> Back to My Loans
+                            </a>
+                            <button type="submit" class="btn btn-warning">
+                                <i class="bi bi-check-lg me-1"></i> Confirm Return
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .alert h6 {
+        margin-bottom: 0.5rem;
+    }
+
+    .alert ul {
+        margin-bottom: 0;
+        padding-left: 1.2rem;
+    }
+
+    .card {
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        border: none;
+    }
+
+    .card-header {
+        border-bottom: 2px solid rgba(0, 0, 0, 0.1);
+    }
+</style>

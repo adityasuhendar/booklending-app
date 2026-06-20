@@ -1,0 +1,456 @@
+﻿@model BookLendingApp.ViewModels.AllTransactionsViewModel
+@{
+    ViewData["Title"] = "All Transactions";
+}
+
+<div class="container-fluid mt-4">
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <div>
+                <h2><i class="bi bi-list-check me-2"></i>All Transactions</h2>
+                <p class="text-muted">View and manage all borrowing transactions</p>
+            </div>
+            <a asp-action="Dashboard" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Filters with hidden inputs for pagination -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="get" class="row g-3" id="filterForm">
+                        <!-- Hidden inputs untuk pagination -->
+                        <input type="hidden" name="page" value="@Model.CurrentPage" id="hiddenPage" />
+                        <input type="hidden" name="pageSize" value="@Model.PageSize" id="hiddenPageSize" />
+
+                        <div class="col-md-3">
+                            <label for="status" class="form-label">Status</label>
+                            <select name="status" id="status" class="form-select">
+                                <option value="All" selected="@(Model.CurrentStatus == "All")">All Statuses</option>
+                                <option value="Pending" selected="@(Model.CurrentStatus == "Pending")">Pending</option>
+                                <option value="Borrowed" selected="@(Model.CurrentStatus == "Borrowed")">Borrowed</option>
+                                <option value="Returned" selected="@(Model.CurrentStatus == "Returned")">Returned</option>
+                                <option value="Cancelled" selected="@(Model.CurrentStatus == "Cancelled")">Cancelled</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="search" class="form-label">Search</label>
+                            <input type="text" name="search" id="search" class="form-control"
+                                   value="@Model.SearchTerm" placeholder="Search by book title, author, or username...">
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary me-2">
+                                <i class="bi bi-search me-1"></i> Search
+                            </button>
+                            <a asp-action="AllTransactions" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-clockwise me-1"></i> Reset
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transactions Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center" style="background-color: #4472C4; color: white;">
+                    <h6 class="mb-0 text-white">Transactions (@Model.TotalItems total, showing @Model.Transactions.Count)</h6>
+                    <div class="d-flex gap-2 align-items-center">
+                        <div class="d-flex align-items-center">
+                            <small class="text-white me-3">Items per page:</small>
+                            <select id="pageSizeSelect" class="form-select form-select-sm" style="width: auto;">
+                                <option value="10" selected="@(Model.PageSize == 10)">10</option>
+                                <option value="20" selected="@(Model.PageSize == 20)">20</option>
+                                <option value="50" selected="@(Model.PageSize == 50)">50</option>
+                                <option value="100" selected="@(Model.PageSize == 100)">100</option>
+                            </select>
+                        </div>
+                        <!-- Export Buttons -->
+                        <button type="button" class="btn btn-success btn-sm ms-3" onclick="exportExcel()">
+                            <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+                        </button>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="exportPDF()">
+                            <i class="bi bi-file-earmark-pdf me-1"></i> Export PDF
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    @if (!Model.Transactions.Any())
+                    {
+                        <div class="text-center py-5">
+                            <i class="bi bi-search display-4 text-muted"></i>
+                            <h5 class="mt-3">No transactions found</h5>
+                            <p class="text-muted">Try adjusting your search criteria</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover table-bordered mb-0">
+                                <thead style="background-color: #4472C4;">
+                                    <tr>
+                                        <th style="background-color: #4472C4; color: white; border-color: #4472C4;">No</th>
+                                        <th style="background-color: #4472C4; color: white; border-color: #4472C4;">ID</th>
+                                        <th style="background-color: #4472C4; color: white; border-color: #4472C4;">Book</th>
+                                        <th style="background-color: #4472C4; color: white; border-color: #4472C4;">User</th>
+                                        <th style="background-color: #4472C4; color: white; border-color: #4472C4;">Borrow Date</th>
+                                        <th style="background-color: #4472C4; color: white; border-color: #4472C4;">Due Date</th>
+                                        <th style="background-color: #4472C4; color: white; border-color: #4472C4;">Status</th>
+                                        <th style="background-color: #4472C4; color: white; border-color: #4472C4;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody style="background-color: white;">
+                                    @{
+                                        var startNo = (Model.CurrentPage - 1) * Model.PageSize;
+                                    }
+                                    @foreach (var item in Model.Transactions.Select((t, idx) => new { Transaction = t, Index = startNo + idx + 1 }))
+                                    {
+                                        var transaction = item.Transaction;
+                                        <tr>
+                                            <td>@item.Index</td>
+                                            <td>
+                                                <span class="fw-bold">#@transaction.TransactionId</span>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    @if (!string.IsNullOrEmpty(transaction.Book?.CoverImagePath))
+                                                    {
+                                                        <img src="@transaction.Book.CoverImagePath" alt="@transaction.Book.Title"
+                                                             class="me-2 rounded" style="width: 40px; height: 40px; object-fit: cover;">
+                                                    }
+                                                    <div>
+                                                        <div class="fw-bold">@(transaction.Book?.Title ?? "Unknown")</div>
+                                                        <small class="text-muted">@(transaction.Book?.Author ?? "Unknown Author")</small>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div>
+                                                    <div class="fw-bold">@(transaction.User?.Username ?? "Unknown")</div>
+                                                    <small class="text-muted">@(transaction.User?.Email ?? "")</small>
+                                                </div>
+                                            </td>
+                                            <td>@transaction.BorrowDate.ToString("MMM dd, yyyy")</td>
+                                            <td>
+                                                @{
+                                                    var isOverdue = transaction.DueDate < DateTime.UtcNow && transaction.Status == "Borrowed";
+                                                }
+                                                <span class="@(isOverdue ? "text-danger fw-bold" : "")">
+                                                    @transaction.DueDate.ToString("MMM dd, yyyy")
+                                                </span>
+                                                @if (isOverdue)
+                                                {
+                                                    <br>
+                                                    <small class="text-danger">OVERDUE</small>
+                                                }
+                                            </td>
+                                            <td>
+                                                @{
+                                                    string badgeClass = transaction.Status switch
+                                                    {
+                                                        "Pending" => "bg-warning text-dark",
+                                                        "Borrowed" => "bg-success",
+                                                        "Returned" => "bg-primary",
+                                                        "Cancelled" => "bg-danger",
+                                                        _ => "bg-secondary"
+                                                    };
+                                                }
+                                                <span class="badge @badgeClass">@transaction.Status</span>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    @if (transaction.Book != null)
+                                                    {
+                                                        <a asp-controller="Books" asp-action="Details" asp-route-id="@transaction.Book.BookId"
+                                                           class="btn btn-outline-info btn-sm" title="Book Details">
+                                                            <i class="bi bi-info-circle"></i>
+                                                        </a>
+                                                    }
+                                                    @if (!string.IsNullOrEmpty(transaction.Notes))
+                                                    {
+                                                        <button type="button" class="btn btn-outline-secondary btn-sm"
+                                                                data-bs-toggle="modal" data-bs-target="#notesModal@(transaction.TransactionId)"
+                                                                title="View Notes">
+                                                            <i class="bi bi-chat-text"></i>
+                                                        </button>
+                                                    }
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+                @if (Model.TotalPages > 1)
+                {
+                    <div class="card-footer">
+                        <nav aria-label="Page navigation">
+                            <ul class="pagination justify-content-center mb-0">
+                                @if (Model.CurrentPage > 1)
+                                {
+                                    <li class="page-item">
+                                        <a class="page-link" href="#" onclick="changePage(@(Model.CurrentPage - 1)); return false;" aria-label="Previous">
+                                            <span aria-hidden="true">&laquo;</span>
+                                        </a>
+                                    </li>
+                                }
+
+                                @{
+                                    var startPage = Math.Max(1, Model.CurrentPage - 2);
+                                    var endPage = Math.Min(Model.TotalPages, startPage + 4);
+                                    if (endPage - startPage < 4)
+                                    {
+                                        startPage = Math.Max(1, endPage - 4);
+                                    }
+                                }
+
+                                @if (startPage > 1)
+                                {
+                                    <li class="page-item">
+                                        <a class="page-link" href="#" onclick="changePage(1); return false;">1</a>
+                                    </li>
+                                    @if (startPage > 2)
+                                    {
+                                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                                    }
+                                }
+
+                                @for (int i = startPage; i <= endPage; i++)
+                                {
+                                    <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                                        <a class="page-link" href="#" onclick="changePage(@i); return false;">@i</a>
+                                    </li>
+                                }
+
+                                @if (endPage < Model.TotalPages)
+                                {
+                                    @if (endPage < Model.TotalPages - 1)
+                                    {
+                                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                                    }
+                                    <li class="page-item">
+                                        <a class="page-link" href="#" onclick="changePage(@Model.TotalPages); return false;">@Model.TotalPages</a>
+                                    </li>
+                                }
+
+                                @if (Model.CurrentPage < Model.TotalPages)
+                                {
+                                    <li class="page-item">
+                                        <a class="page-link" href="#" onclick="changePage(@(Model.CurrentPage + 1)); return false;" aria-label="Next">
+                                            <span aria-hidden="true">&raquo;</span>
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                        </nav>
+                        <div class="text-center mt-2">
+                            <small class="text-muted">
+                                Showing @((Model.CurrentPage - 1) * Model.PageSize + 1) to @(Math.Min(Model.CurrentPage * Model.PageSize, Model.TotalItems)) of @Model.TotalItems entries
+                            </small>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Notes Modals -->
+@foreach (var transaction in Model.Transactions.Where(t => !string.IsNullOrEmpty(t.Notes)))
+{
+    <div class="modal fade" id="notesModal@(transaction.TransactionId)" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Transaction Notes - #@transaction.TransactionId</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0">@transaction.Notes</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<script>
+    // Fungsi untuk mengubah halaman
+    function changePage(page) {
+        document.getElementById('hiddenPage').value = page;
+        document.getElementById('filterForm').submit();
+    }
+
+    // Fungsi untuk mengubah page size
+    function changePageSize(pageSize) {
+        document.getElementById('hiddenPageSize').value = pageSize;
+        document.getElementById('hiddenPage').value = 1; // Reset ke halaman 1
+        document.getElementById('filterForm').submit();
+    }
+
+    // Initialize page size selector
+    document.addEventListener('DOMContentLoaded', function() {
+        const pageSizeSelect = document.getElementById('pageSizeSelect');
+
+        if (pageSizeSelect) {
+            // Handle page size change
+            pageSizeSelect.addEventListener('change', function() {
+                changePageSize(this.value);
+            });
+        }
+    });
+
+    // Export functions
+    function exportExcel() {
+        const status = document.getElementById('status').value;
+        const search = document.getElementById('search').value;
+        const pageSize = document.getElementById('pageSizeSelect')?.value || '10';
+
+        // Build the URL with current filter parameters
+        const url = `/Admin/ExportAllTransactionsExcel?status=${encodeURIComponent(status)}&search=${encodeURIComponent(search)}&pageSize=${pageSize}`;
+
+        // Show loading indicator
+        showExportLoading('Excel');
+
+        // Open export URL in new tab
+        window.open(url, '_blank');
+
+        // Hide loading after a delay
+        setTimeout(() => hideExportLoading(), 2000);
+    }
+
+    function exportPDF() {
+        const status = document.getElementById('status').value;
+        const search = document.getElementById('search').value;
+        const pageSize = document.getElementById('pageSizeSelect')?.value || '10';
+
+        // Build the URL with current filter parameters
+        const url = `/Admin/ExportAllTransactionsPDF?status=${encodeURIComponent(status)}&search=${encodeURIComponent(search)}&pageSize=${pageSize}`;
+
+        // Show loading indicator
+        showExportLoading('PDF');
+
+        // Open export URL in new tab
+        window.open(url, '_blank');
+
+        // Hide loading after a delay
+        setTimeout(() => hideExportLoading(), 2000);
+    }
+
+    function showExportLoading(type) {
+        // Create loading overlay
+        const loadingHtml = `
+            <div id="exportLoading" class="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center"
+                 style="background-color: rgba(0,0,0,0.5); z-index: 9999;">
+                <div class="card text-center p-4">
+                    <div class="card-body">
+                        <div class="spinner-border text-primary mb-3" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <h5>Exporting ${type}...</h5>
+                        <p class="text-muted mb-0">Please wait while we prepare your file</p>
+                    </div>
+                </div>
+            </div>`;
+
+        document.body.insertAdjacentHTML('beforeend', loadingHtml);
+    }
+
+    function hideExportLoading() {
+        const loading = document.getElementById('exportLoading');
+        if (loading) {
+            loading.remove();
+        }
+    }
+
+    // Optional: Add keyboard shortcuts for export
+    document.addEventListener('keydown', function(e) {
+        // Ctrl+E for Excel export
+        if (e.ctrlKey && e.key === 'e') {
+            e.preventDefault();
+            exportExcel();
+        }
+        // Ctrl+P for PDF export (override default print)
+        if (e.ctrlKey && e.key === 'p') {
+            e.preventDefault();
+            exportPDF();
+        }
+    });
+</script>
+
+<style>
+    /* Export button styles */
+    .btn-success.btn-sm, .btn-danger.btn-sm {
+        padding: 0.375rem 0.75rem;
+        font-size: 0.875rem;
+    }
+
+    /* Export button hover effects */
+    .btn-success:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 2px 8px rgba(25, 135, 84, 0.3);
+    }
+
+    .btn-danger:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 2px 8px rgba(220, 53, 69, 0.3);
+    }
+
+    /* Smooth transitions */
+    .btn {
+        transition: all 0.2s ease-in-out;
+    }
+
+    /* Loading overlay styles */
+    #exportLoading .card {
+        min-width: 300px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+
+    /* Card header alignment */
+    .card-header {
+        background-color: #4472C4;
+        border-bottom: 1px solid #4472C4;
+        padding: 0.75rem 1.25rem;
+        color: white;
+    }
+
+    /* Table styles */
+    .table {
+        background-color: white;
+    }
+
+        .table thead th {
+            background-color: #4472C4 !important;
+            border-color: #4472C4 !important;
+            font-weight: 600;
+            color: white !important;
+        }
+
+        .table tbody tr {
+            background-color: white;
+        }
+
+            .table tbody tr:hover {
+                background-color: #f8f9fa;
+            }
+
+    .table-bordered {
+        border: 1px solid #dee2e6;
+    }
+
+        .table-bordered th,
+        .table-bordered td {
+            border: 1px solid #dee2e6;
+        }
+</style>

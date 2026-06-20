@@ -1,0 +1,129 @@
+﻿@model BookLendingApp.ViewModels.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<div class="container-fluid mt-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="bi bi-speedometer2 me-2"></i>Admin Dashboard</h2>
+            <p class="text-muted">Overview of library operations as of @DateTime.UtcNow.AddHours(7).ToString("dd MMMM yyyy HH:mm", new System.Globalization.CultureInfo("id-ID")) WIB</p>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+            <div class="card bg-warning text-dark h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-clock-history display-4 mb-2"></i>
+                    <h3 class="card-title">@Model.PendingRequestsCount</h3>
+                    <p class="card-text">Pending Requests</p>
+                    <a asp-action="BorrowRequests" class="btn btn-dark btn-sm">
+                        <i class="bi bi-arrow-right me-1"></i> Review
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+            <div class="card bg-success text-white h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-journal-check display-4 mb-2"></i>
+                    <h3 class="card-title">@Model.ActiveLoansCount</h3>
+                    <p class="card-text">Active Loans</p>
+                    <a asp-action="AllTransactions" asp-route-status="Borrowed" class="btn btn-light btn-sm">
+                        <i class="bi bi-arrow-right me-1"></i> View
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+            <div class="card bg-danger text-white h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-exclamation-triangle display-4 mb-2"></i>
+                    <h3 class="card-title">@Model.OverdueBooksCount</h3>
+                    <p class="card-text">Overdue Books</p>
+                    <a asp-action="OverdueBooks" class="btn btn-light btn-sm">
+                        <i class="bi bi-arrow-right me-1"></i> Manage
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+            <div class="card bg-info text-white h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-book display-4 mb-2"></i>
+                    <h3 class="card-title">@Model.AvailableBooksCount/@Model.TotalBooksCount</h3>
+                    <p class="card-text">Available Books</p>
+                    <a asp-controller="Books" asp-action="Index" class="btn btn-light btn-sm">
+                        <i class="bi bi-arrow-right me-1"></i> Catalog
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+            <div class="card bg-primary text-white h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-people display-4 mb-2"></i>
+                    <h3 class="card-title">@Model.TotalUsersCount</h3>
+                    <p class="card-text">Active Users</p>
+                    <a asp-action="UserManagement" class="btn btn-light btn-sm">
+                        <i class="bi bi-arrow-right me-1"></i> Manage
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+            <div class="card bg-secondary text-white h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-list-check display-4 mb-2"></i>
+                    <h3 class="card-title">All</h3>
+                    <p class="card-text">Transactions</p>
+                    <a asp-action="AllTransactions" class="btn btn-light btn-sm">
+                        <i class="bi bi-arrow-right me-1"></i> View All
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-lightning me-2"></i>Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 mb-2">
+                            <a asp-action="BorrowRequests" class="btn btn-warning w-100">
+                                <i class="bi bi-clock-history me-2"></i>Process Requests
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a asp-action="OverdueBooks" class="btn btn-danger w-100">
+                                <i class="bi bi-exclamation-circle me-2"></i>Handle Overdue
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a asp-controller="Books" asp-action="Create" class="btn btn-success w-100">
+                                <i class="bi bi-plus-circle me-2"></i>Add New Book
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <a asp-action="AllTransactions" class="btn btn-info w-100">
+                                <i class="bi bi-search me-2"></i>Search Transactions
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

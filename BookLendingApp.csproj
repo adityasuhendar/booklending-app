@@ -1,0 +1,54 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<UserSecretsId>aspnet-BookLendingApp-0ccd6069-ee86-4a8a-8d89-b49ad61388f4</UserSecretsId>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Compile Remove="Views\Dashboard\**" />
+		<Content Remove="Views\Dashboard\**" />
+		<EmbeddedResource Remove="Views\Dashboard\**" />
+		<None Remove="Views\Dashboard\**" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Excel processing -->
+		<PackageReference Include="ClosedXML" Version="0.102.0" />
+		<PackageReference Include="EPPlus" Version="6.2.10" />
+
+		<!-- PDF processing - Updated to .NET 8 compatible version -->
+		<!-- <PackageReference Include="PDFsharp" Version="1.50.5147" /> OLD VERSION -->
+		<PackageReference Include="PdfSharp" Version="6.1.1" />
+		<!-- Alternative: iTextSharp (already have compatible version) -->
+		<PackageReference Include="iTextSharp.LGPLv2.Core" Version="1.7.0" />
+
+		<!-- ASP.NET Core Identity and EF -->
+		<PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="8.0.16" />
+		<PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.16" />
+		<PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="8.0.16" />
+
+		<!-- Entity Framework - Fixed version consistency -->
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.16">
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+			<PrivateAssets>all</PrivateAssets>
+		</PackageReference>
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.16" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.16" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.16">
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+			<PrivateAssets>all</PrivateAssets>
+		</PackageReference>
+
+		<!-- Code generation -->
+		<PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="8.0.7" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Folder Include="SQL\" />
+		<Folder Include="wwwroot\images\" />
+	</ItemGroup>
+
+</Project>

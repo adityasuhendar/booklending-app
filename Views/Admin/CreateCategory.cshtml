@@ -1,0 +1,293 @@
+﻿@model BookLendingApp.Models.Category
+@{
+    ViewData["Title"] = "Create Category";
+}
+
+<div class="container-fluid mt-4">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="text-dark">
+                    <i class="bi bi-plus-circle me-2"></i>Create New Category
+                </h2>
+                <p class="text-secondary">Add a new book category to organize your library</p>
+            </div>
+            <a asp-action="CategoryManagement" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-left me-1"></i>Back to Categories
+            </a>
+        </div>
+    </div>
+
+    <!-- Success/Error Messages -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Create Form -->
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0 fw-bold">
+                        <i class="bi bi-tag-fill me-2"></i>Category Details
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="CreateCategory" method="post" id="createCategoryForm">
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                        <!-- Category Name -->
+                        <div class="mb-4">
+                            <label asp-for="Name" class="form-label text-dark fw-bold">
+                                <i class="bi bi-tag me-1"></i>Category Name *
+                            </label>
+                            <input asp-for="Name"
+                                   class="form-control form-control-lg"
+                                   placeholder="e.g. Fiction, Science, History..."
+                                   maxlength="100"
+                                   required />
+                            <span asp-validation-for="Name" class="text-danger"></span>
+                            <div class="form-text">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Maximum 100 characters. Category name must be unique.
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="mb-4">
+                            <label asp-for="Description" class="form-label text-dark fw-bold">
+                                <i class="bi bi-file-text me-1"></i>Description
+                            </label>
+                            <textarea asp-for="Description"
+                                      class="form-control"
+                                      rows="4"
+                                      placeholder="Describe this category and what types of books it contains..."
+                                      maxlength="255"></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                            <div class="form-text">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Optional. Maximum 255 characters. Help users understand what books belong in this category.
+                            </div>
+                        </div>
+
+                        <!-- Preview Section -->
+                        <div class="mb-4">
+                            <h6 class="text-dark fw-bold mb-3">
+                                <i class="bi bi-eye me-1"></i>Category Preview
+                            </h6>
+                            <div class="card bg-light border-2 border-dashed">
+                                <div class="card-body">
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                                             style="width: 40px; height: 40px;">
+                                            <i class="bi bi-tag-fill"></i>
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold text-dark" id="previewName">Category Name</div>
+                                            <small class="text-muted" id="previewDescription">Category description will appear here</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex justify-content-between">
+                            <a asp-action="CategoryManagement" class="btn btn-secondary">
+                                <i class="bi bi-x-circle me-1"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="bi bi-check-circle me-1"></i>Create Category
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tips Section -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card border-info">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0 fw-bold">
+                        <i class="bi bi-lightbulb me-2"></i>Category Creation Tips
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-dark fw-bold">✅ Good Category Names:</h6>
+                            <ul class="text-dark">
+                                <li>Fiction</li>
+                                <li>Science & Technology</li>
+                                <li>History & Biography</li>
+                                <li>Children's Books</li>
+                                <li>Reference Materials</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-dark fw-bold">📝 Description Tips:</h6>
+                            <ul class="text-dark">
+                                <li>Keep it clear and concise</li>
+                                <li>Mention types of books included</li>
+                                <li>Help users find the right category</li>
+                                <li>Use examples if helpful</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        border: none;
+    }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1) !important;
+        }
+
+    .text-dark {
+        color: #212529 !important;
+    }
+
+    .fw-bold {
+        font-weight: 700 !important;
+    }
+
+    .shadow-sm {
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
+    }
+
+    .form-control:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+    }
+
+    .border-dashed {
+        border-style: dashed !important;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('🆕 Create Category page loaded');
+        console.log('👤 Current user: adityasuhendar');
+        console.log('📅 Current time: 2025-06-18 04:17:30 UTC');
+
+        const nameInput = document.getElementById('Name');
+        const descriptionInput = document.getElementById('Description');
+        const previewName = document.getElementById('previewName');
+        const previewDescription = document.getElementById('previewDescription');
+
+        // Real-time preview updates
+        function updatePreview() {
+            const name = nameInput.value.trim() || 'Category Name';
+            const description = descriptionInput.value.trim() || 'Category description will appear here';
+
+            previewName.textContent = name;
+            previewDescription.textContent = description;
+        }
+
+        // Add event listeners
+        nameInput.addEventListener('input', updatePreview);
+        descriptionInput.addEventListener('input', updatePreview);
+
+        // Form validation
+        const form = document.getElementById('createCategoryForm');
+        form.addEventListener('submit', function(e) {
+            const name = nameInput.value.trim();
+
+            if (name.length < 2) {
+                e.preventDefault();
+                alert('⚠️ Category name must be at least 2 characters long');
+                nameInput.focus();
+                return false;
+            }
+
+            if (name.length > 100) {
+                e.preventDefault();
+                alert('⚠️ Category name cannot exceed 100 characters');
+                nameInput.focus();
+                return false;
+            }
+
+            console.log(`✅ Creating category: "${name}"`);
+            console.log(`📝 Description: "${descriptionInput.value.trim()}"`);
+        });
+
+        // Character counter for name
+        nameInput.addEventListener('input', function() {
+            const remaining = 100 - this.value.length;
+            const parent = this.parentElement;
+            let counter = parent.querySelector('.char-counter');
+
+            if (!counter) {
+                counter = document.createElement('small');
+                counter.className = 'char-counter text-muted';
+                parent.appendChild(counter);
+            }
+
+            counter.textContent = `${remaining} characters remaining`;
+
+            if (remaining < 10) {
+                counter.className = 'char-counter text-warning';
+            } else if (remaining < 0) {
+                counter.className = 'char-counter text-danger';
+            } else {
+                counter.className = 'char-counter text-muted';
+            }
+        });
+
+        // Character counter for description
+        descriptionInput.addEventListener('input', function() {
+            const remaining = 255 - this.value.length;
+            const parent = this.parentElement;
+            let counter = parent.querySelector('.char-counter');
+
+            if (!counter) {
+                counter = document.createElement('small');
+                counter.className = 'char-counter text-muted';
+                parent.appendChild(counter);
+            }
+
+            counter.textContent = `${remaining} characters remaining`;
+
+            if (remaining < 20) {
+                counter.className = 'char-counter text-warning';
+            } else if (remaining < 0) {
+                counter.className = 'char-counter text-danger';
+            } else {
+                counter.className = 'char-counter text-muted';
+            }
+        });
+
+        console.log('✅ Create Category setup complete!');
+    });
+</script>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

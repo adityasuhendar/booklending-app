@@ -1,0 +1,341 @@
+﻿@model IEnumerable<BookLendingApp.Models.Category>
+@{
+    ViewData["Title"] = "Browse Categories";
+}
+
+<div class="container-fluid mt-4">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12 text-center">
+            <h2 class="text-dark">
+                <i class="bi bi-tags me-2"></i>Browse Book Categories
+            </h2>
+            <p class="text-secondary">Discover books organized by category (@Model.Count() categories available)</p>
+        </div>
+    </div>
+
+    <!-- Success/Error Messages -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Categories Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white shadow-sm">
+                <div class="card-body text-center">
+                    <i class="bi bi-tags display-6"></i>
+                    <h4 class="fw-bold">@Model.Count()</h4>
+                    <p class="mb-0 fw-medium">Categories</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-success text-white shadow-sm">
+                <div class="card-body text-center">
+                    <i class="bi bi-book display-6"></i>
+                    <h4 class="fw-bold">@Model.Sum(c => c.BookCategories.Count)</h4>
+                    <p class="mb-0 fw-medium">Total Books</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-info text-white shadow-sm">
+                <div class="card-body text-center">
+                    <i class="bi bi-collection display-6"></i>
+                    <h4 class="fw-bold">@Model.Count(c => c.BookCategories.Any())</h4>
+                    <p class="mb-0 fw-medium">Active Categories</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-8">
+                            <label for="searchInput" class="form-label text-dark fw-medium">
+                                <i class="bi bi-search me-1"></i>Search Categories
+                            </label>
+                            <input type="text" class="form-control" id="searchInput"
+                                   placeholder="Search by category name or description...">
+                        </div>
+                        <div class="col-md-4">
+                            <button class="btn btn-outline-secondary w-100" onclick="clearSearch()">
+                                <i class="bi bi-x-circle me-1"></i>Clear Search
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Categories Grid -->
+    <div class="row" id="categoriesGrid">
+        @if (!Model.Any())
+        {
+            <div class="col-12">
+                <div class="text-center py-5">
+                    <i class="bi bi-tags display-4 text-muted"></i>
+                    <h5 class="mt-3 text-dark">No categories available</h5>
+                    <p class="text-muted">Categories will appear here when they are created</p>
+                </div>
+            </div>
+        }
+        else
+        {
+            @foreach (var category in Model.OrderBy(c => c.Name))
+            {
+                var bookCount = category.BookCategories?.Count ?? 0;
+                <div class="col-md-6 col-lg-4 mb-4 category-card"
+                     data-name="@category.Name.ToLower()"
+                     data-description="@(category.Description?.ToLower() ?? "")">
+                    <div class="card h-100 shadow-sm border-0 category-item">
+                        <div class="card-header bg-primary text-white">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0 fw-bold">
+                                    <i class="bi bi-tag-fill me-2"></i>@category.Name
+                                </h6>
+                                @if (bookCount > 0)
+                                {
+                                    <span class="badge bg-light text-dark fw-bold">@bookCount books</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Empty</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="category-description mb-3">
+                                @if (!string.IsNullOrEmpty(category.Description))
+                                {
+                                    <p class="text-dark mb-0">@category.Description</p>
+                                }
+                                else
+                                {
+                                    <p class="text-muted fst-italic mb-0">No description available</p>
+                                }
+                            </div>
+
+                            <div class="category-stats mb-3">
+                                <small class="text-muted">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Category ID: #@category.CategoryId
+                                </small>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-light border-0">
+                            @if (bookCount > 0)
+                            {
+                                <a asp-action="Books" asp-route-id="@category.CategoryId"
+                                   class="btn btn-primary w-100 fw-bold">
+                                    <i class="bi bi-book me-1"></i>Browse @bookCount Book@(bookCount == 1 ? "" : "s")
+                                </a>
+                            }
+                            else
+                            {
+                                <button class="btn btn-outline-secondary w-100" disabled>
+                                    <i class="bi bi-x-circle me-1"></i>No Books Available
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    <!-- No Results Message -->
+    <div id="noResults" class="text-center py-5" style="display: none;">
+        <i class="bi bi-search display-4 text-muted"></i>
+        <h5 class="mt-3 text-dark">No categories match your search</h5>
+        <p class="text-muted">Try adjusting your search terms</p>
+        <button class="btn btn-outline-primary" onclick="clearSearch()">
+            <i class="bi bi-arrow-clockwise me-1"></i>Show All Categories
+        </button>
+    </div>
+
+    <!-- Browse Tips -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card border-info">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0 fw-bold">
+                        <i class="bi bi-lightbulb me-2"></i>Browse Tips
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-dark fw-bold">📚 How to Browse:</h6>
+                            <ul class="text-dark">
+                                <li>Click on any category card to see books</li>
+                                <li>Use the search box to find specific categories</li>
+                                <li>Categories with books show the book count</li>
+                                <li>Empty categories are marked clearly</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-dark fw-bold">🔍 What You Can Do:</h6>
+                            <ul class="text-dark">
+                                <li>View all books in each category</li>
+                                <li>See book availability status</li>
+                                <li>Request to borrow available books</li>
+                                <li>Read detailed book information</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        border: none;
+    }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15) !important;
+        }
+
+    .category-item:hover {
+        border: 2px solid #0d6efd !important;
+    }
+
+    .text-dark {
+        color: #212529 !important;
+    }
+
+    .fw-bold {
+        font-weight: 700 !important;
+    }
+
+    .fw-medium {
+        font-weight: 500 !important;
+    }
+
+    .shadow-sm {
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
+    }
+
+    .badge {
+        font-size: 0.75em;
+        padding: 0.35em 0.65em;
+    }
+
+    .category-description {
+        min-height: 3rem;
+        display: flex;
+        align-items: center;
+    }
+
+    .category-stats {
+        border-top: 1px solid #dee2e6;
+        padding-top: 0.75rem;
+    }
+
+    /* Search highlight effect */
+    .search-highlight {
+        background-color: #fff3cd;
+        padding: 0.2em 0.4em;
+        border-radius: 0.25em;
+        font-weight: bold;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('🏷️ User Categories page loaded');
+        console.log('👤 Current user: @User.Identity?.Name');
+        console.log('📅 Current time: 2025-06-18 04:28:24 UTC');
+        console.log('📊 Total categories: @Model.Count()');
+
+        const searchInput = document.getElementById('searchInput');
+        const categoryCards = document.querySelectorAll('.category-card');
+        const noResults = document.getElementById('noResults');
+        const categoriesGrid = document.getElementById('categoriesGrid');
+
+        // Search functionality
+        function filterCategories() {
+            const searchTerm = searchInput.value.toLowerCase();
+            let visibleCount = 0;
+
+            categoryCards.forEach(card => {
+                const name = card.dataset.name;
+                const description = card.dataset.description;
+
+                const matchesSearch = !searchTerm ||
+                    name.includes(searchTerm) ||
+                    description.includes(searchTerm);
+
+                card.style.display = matchesSearch ? '' : 'none';
+
+                if (matchesSearch) visibleCount++;
+            });
+
+            console.log(`🔍 Search: "${searchTerm}" - Found ${visibleCount} categories`);
+
+            if (visibleCount === 0 && searchTerm) {
+                categoriesGrid.style.display = 'none';
+                noResults.style.display = 'block';
+            } else {
+                categoriesGrid.style.display = '';
+                noResults.style.display = 'none';
+            }
+        }
+
+        searchInput.addEventListener('input', filterCategories);
+
+        window.clearSearch = function() {
+            searchInput.value = '';
+            filterCategories();
+            console.log('🔄 Search cleared, showing all categories');
+        };
+
+        // Add click tracking for categories
+        const categoryLinks = document.querySelectorAll('a[asp-action="Books"]');
+        categoryLinks.forEach(link => {
+            link.addEventListener('click', function() {
+                const categoryName = this.closest('.category-card').dataset.name;
+                console.log(`📚 User browsing books in category: ${categoryName}`);
+            });
+        });
+
+        // Add hover effects for better UX
+        categoryCards.forEach(card => {
+            const cardElement = card.querySelector('.category-item');
+
+            card.addEventListener('mouseenter', function() {
+                cardElement.style.borderColor = '#0d6efd';
+                console.log(`👆 User hovering over category: ${this.dataset.name}`);
+            });
+
+            card.addEventListener('mouseleave', function() {
+                cardElement.style.borderColor = '';
+            });
+        });
+
+        console.log('✅ User Categories setup complete!');
+    });
+</script>
